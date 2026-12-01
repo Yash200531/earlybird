@@ -4,8 +4,9 @@
  * brand, icons and ridges are inline SVG (spec 3.12: no external fonts or trackers). The page links it as
  * /style.css?v=N: bump N when this file changes, because browsers keep it for a day.
  *
- * Issue #98 gave the home page the calm of its sibling Fledgling: a floating bar, a centred hero with an italic
- * accent, a product window, a logo cloud and a bento grid, in the bot's colours rather than Fledgling's.
+ * Issue #98 gave the home page the calm of its sibling Fledgling: a centred hero, the example alert in a window and
+ * a bento grid, in the bot's colours rather than Fledgling's. Issue #106 made it simpler: the menu scrolls away with
+ * the page, and a heading's pink words keep the font of the rest of it.
  *
  * Every text colour meets WCAG AA (4.5:1) on every background it sits on, the darkest being the footer's ridge
  * (#303D69): cloud 9.3:1, muted 5.0:1, alpenglow 5.1:1. The light button puts night on cloud (15.6:1).
@@ -28,7 +29,6 @@
   --edge-strong: rgba(255, 255, 255, .16);
   --radius: 20px;
   --shadow: 0 30px 70px -30px rgba(3, 6, 18, .85);
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
   /* Keyboard focus (issue #62): soft alpenglow, 10.2:1 on navy. */
   --focus-ring: var(--glow-soft);
@@ -98,13 +98,8 @@ code {
 .wrap { max-width: 1160px; margin: 0 auto; padding: 0 1.25rem; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 
-/* The italic accent, as in Fledgling's headings, in the bot's alpenglow. */
+/* The pink part of a heading: the same font, weight and size as the rest, only lit by the alpenglow (issue #106). */
 .accent {
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -.01em;
-  padding: 0 .06em 0 .02em;
   background: linear-gradient(100deg, var(--glow-soft) 0%, var(--glow) 55%, #EC8DA4 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -113,13 +108,8 @@ code {
 
 /* ---------------------------------------------------------------------------------------------- navigation */
 
-/* A floating bar: the brand and plain links, no call to action (issue #98). */
-.nav {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  padding: .75rem 1.25rem 0;
-}
+/* The brand and plain links, no call to action (issue #98), on the page itself: it scrolls away with it (#106). */
+.nav { z-index: 20; padding: 1rem 1.25rem 0; }
 /* Hidden until it has keyboard focus (issue #62); no inline styles, which the CSP forbids. */
 .skip-link {
   position: absolute;
@@ -136,18 +126,12 @@ code {
 .skip-link:hover { color: var(--navy); }
 .skip-link:not(:focus) { clip-path: inset(50%); }
 .nav-inner {
-  max-width: 1160px;
+  max-width: calc(1160px - 2.5rem);
   margin: 0 auto;
-  padding: .45rem .5rem .45rem 1rem;
+  padding: .45rem 0;
   display: flex;
   align-items: center;
   gap: 1rem;
-  border-radius: 999px;
-  border: 1px solid var(--edge);
-  background: rgba(16, 23, 46, .62);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
-  box-shadow: 0 14px 40px -20px rgba(3, 6, 18, .9);
 }
 .brand {
   display: inline-flex;
@@ -318,7 +302,6 @@ code {
   line-height: 1.02;
   letter-spacing: -.045em;
 }
-.hero h1 .accent { letter-spacing: -.02em; }
 .lead { max-width: 40rem; margin: 0 auto; font-size: 1.15rem; color: var(--muted); }
 .assurances {
   display: flex;
@@ -606,7 +589,10 @@ code {
 }
 .step-number {
   display: block;
-  font: italic 400 2.6rem/1 var(--serif);
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.03em;
   color: var(--glow);
   opacity: .9;
 }
@@ -954,8 +940,8 @@ td.value { color: var(--cloud); font-weight: 600; }
 }
 @media (max-width: 640px) {
   .wide-only { display: none; }
-  .nav { padding: .5rem .6rem 0; }
-  .nav-inner { flex-wrap: wrap; gap: .2rem .5rem; padding: .45rem .6rem; border-radius: 22px; }
+  .nav { padding: .6rem 1rem 0; }
+  .nav-inner { flex-wrap: wrap; gap: .2rem .5rem; padding: .45rem 0; }
   /* The links scroll sideways on narrow phones; the fade says there's more. */
   .nav-links { width: 100%; margin-left: -.35rem;
     -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
@@ -991,8 +977,8 @@ td.value { color: var(--cloud); font-weight: 600; }
 /* ------------------------------------------------------------------------------------------------- motion */
 
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @keyframes drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(1.5px, -2px); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @keyframes wave { 0%, 100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
 @keyframes pulse {
   0% { box-shadow: 0 0 0 0 rgba(242, 156, 176, .55); }

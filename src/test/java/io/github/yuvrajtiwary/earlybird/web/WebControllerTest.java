@@ -89,8 +89,8 @@ class WebControllerTest {
     }
 
     /**
-     * Issue #106: the hero is one headline and three ways in, with Explore Fledgling under Browse live jobs. No
-     * announcement pill, shortcuts, "why it matched" pane or logo strip.
+     * Issue #106: the hero is one headline, whose pink line is plain text in the same font, and three ways in, with
+     * Explore Fledgling under Browse live jobs. No announcement pill, shortcuts, "why it matched" pane or logo strip.
      */
     @Test
     void theHomePageHeroIsCleanWithExploreFledglingUnderBrowseLiveJobs() {
@@ -103,9 +103,9 @@ class WebControllerTest {
 
         String html = engine().process("index", context);
 
-        assertThat(html).contains("<a class=\"button ghost\" href=\"" + WebController.FLEDGLING + "\">",
-                        "Explore Fledgling")
-                .doesNotContain("Every alert now comes with", "Jump into the live feed",
+        assertThat(html).contains("<span class=\"accent\">before everyone else.</span></h1>",
+                        "<a class=\"button ghost\" href=\"" + WebController.FLEDGLING + "\">", "Explore Fledgling")
+                .doesNotContain("<em class=\"accent\"", "Every alert now comes with", "Jump into the live feed",
                         "Why it reached you", "teams like these", "/img/cloud/");
         assertThat(html.indexOf("Explore Fledgling")).isGreaterThan(html.indexOf("Browse live jobs"))
                 .isLessThan(html.indexOf("class=\"assurances\""));
