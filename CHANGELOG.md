@@ -42,8 +42,7 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   ([#96](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/96)).
 - Every job on the home page and the live feed has a **Practice** link: a free Fledgling mock interview for that
   exact job, with its title, company and skills filled in. The live feed also filters by seniority (junior,
-  mid-level, senior, staff and above), and the home page has shortcuts into it, such as fresher jobs in India,
-  internships, AI & ML and senior roles ([#98](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/98)).
+  mid-level, senior, staff and above) ([#98](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/98)).
 - Each match in `/jobs` has a **Mock interview ↗** link too, like the alert button
   ([#102](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/102)).
 - 140 more companies that post software, data and AI/ML roles in India or remotely, with 3,283 open India or
@@ -61,10 +60,12 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   [#58](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/58)).
 - The home page lists the newest tech jobs from everywhere, and its copy no longer says India only, because the feed
   covers India, remote and abroad ([#93](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/93)).
-- A calmer, classier home page, in the spirit of Fledgling's: a floating menu with plain links (no Open in Telegram
-  button), a centred headline, the example alert in a product window with Stripe's real logo card and why it
-  matched, a strip of company logos, a feature grid and a closing call to action. The "watching N job boards" pill
-  is gone ([#98](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/98)).
+- A calmer, cleaner home page, in the spirit of Fledgling's: a centred headline, an **Explore Fledgling** button under
+  **Browse live jobs**, the example alert with Stripe's real logo card floating gently, a feature grid and a closing
+  call to action. The menu has plain links (no Open in Telegram button) and scrolls away with the page, and the pink
+  words in headings use the same font and size as the rest. The "watching N job boards" pill is gone
+  ([#98](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/98),
+  [#106](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/106)).
 
 ### Fixed
 - The board validation CSV quotes company names and messages containing commas, quotes or line breaks
