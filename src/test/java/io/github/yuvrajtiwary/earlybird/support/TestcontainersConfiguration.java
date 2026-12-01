@@ -44,6 +44,7 @@ public class TestcontainersConfiguration {
             registry.add("earlybird.sources.lever-base-url", fakeJobBoards::baseUrl);
             registry.add("earlybird.sources.ashby-base-url", fakeJobBoards::baseUrl);
             registry.add("earlybird.sources.keka-base-url", () -> fakeJobBoards.baseUrl() + "/keka/{tenant}");
+            registry.add("earlybird.sources.workday-base-url", () -> fakeJobBoards.baseUrl() + "/workday/{host}");
             registry.add("earlybird.telegram.api-base-url", fakeJobBoards::baseUrl);
             registry.add("earlybird.gemini.base-url", fakeJobBoards::baseUrl);
         };

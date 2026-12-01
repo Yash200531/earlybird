@@ -72,9 +72,7 @@ public final class DiscoverBoardsCommand {
 
             var mapper = JsonMapper.builder().build();
             String userAgent = SourceHttp.userAgent(System.getenv("PUBLIC_BASE_URL"));
-            var sources = JobSources.create(new SourceHttp(userAgent), mapper,
-                    URI.create(GreenhouseSource.DEFAULT_BASE_URL), URI.create(LeverSource.DEFAULT_BASE_URL),
-                    URI.create(AshbySource.DEFAULT_BASE_URL), KekaSource.DEFAULT_BASE_URL);
+            var sources = JobSources.live(new SourceHttp(userAgent), mapper);
             var companies = new CompanyLookup(userAgent, mapper, URI.create(GreenhouseSource.DEFAULT_BASE_URL),
                     URI.create("https://jobs.ashbyhq.com"), URI.create("https://jobs.lever.co"),
                     KekaSource.DEFAULT_BASE_URL);

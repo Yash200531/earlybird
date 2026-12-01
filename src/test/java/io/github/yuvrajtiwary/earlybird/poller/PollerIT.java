@@ -3,8 +3,11 @@ package io.github.yuvrajtiwary.earlybird.poller;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.absent;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -33,6 +36,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -220,7 +224,71 @@ class PollerIT {
         assertThat(boards.findDue(java.time.Instant.now())).extracting(Board::id).doesNotContain(board.id());
     }
 
+    /**
+     * Issue #110: a Workday board's regular check reads only its newest page, so a job missing from it stays open.
+     * The day's full list, which pages to the end, is what closes jobs.
+     */
+    @Test
+    void aWorkdayBoardsNewestPageClosesNothingButItsFullListDoes() {
+        String tenant = "acme" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        String token = tenant + ".wd1.Careers";
+        boards.insertIfAbsent(Source.WORKDAY, token, "Acme " + tenant);
+        Board board = boards.find(Source.WORKDAY, token).orElseThrow();
+        String api = "/workday/" + tenant + ".wd1/wday/cxs/" + tenant + "/Careers";
+        fakeBoards.stubFor(post(urlPathEqualTo(api + "/jobs"))
+                .withRequestBody(matchingJsonPath("$.appliedFacets", equalToJson("{}")))
+                .willReturn(okJson("""
+                        {"total": 21, "jobPostings": [], "facets": [{"facetParameter": "locationCountry",
+                          "values": [{"descriptor": "India", "id": "in", "count": 21}]}]}""")));
+        List<String[]> old = IntStream.rangeClosed(1, 21).mapToObj(i -> new String[] {"R" + i, "Posted 10 Days Ago"})
+                .toList();
+        stubWorkdayPage(api, 0, 21, old.subList(0, 20));
+        stubWorkdayPage(api, 20, 0, old.subList(20, 21));
+
+        // The first check lists all of India: the baseline.
+        assertThat(checker.check(board).newPostings()).isEqualTo(21);
+        assertThat(reload(board).etag()).startsWith("full:");
+
+        // Later that day the newest page starts with a new job, and R1 has dropped off it. Only that page is read.
+        List<String[]> newest = new ArrayList<>();
+        newest.add(new String[] {"R22", "Posted Today"});
+        newest.addAll(old.subList(1, 20));
+        stubWorkdayPage(api, 0, 22, newest);
+        fakeBoards.stubFor(get(urlPathEqualTo(api + "/job/India-Bengaluru/Engineer-R22_R22")).willReturn(okJson("""
+                {"jobPostingInfo": {"title": "Engineer R22", "location": "India, Bengaluru", "timeType": "Full time",
+                  "jobDescription": "<p>Build services in Java and PostgreSQL.</p>"}}""")));
+        assertThat(checker.check(reload(board)).newPostings()).isEqualTo(1);
+        assertThat(checker.check(reload(board)).closedPostings()).isZero();
+        Posting fresh = stored(board).get("R22");
+        assertThat(fresh.baseline()).isFalse();
+        assertThat(fresh.descriptionText()).contains("Time type: Full time.", "Build services in Java");
+        assertThat(stored(board).get("R1").missingCount()).isZero();
+        assertThat(stored(board).get("R1").closedAt()).isNull();
+
+        // Two new days' full lists, to the end, without R1: it closes. R21, on the second page, stays open.
+        for (int day = 0; day < 2; day++) {
+            boards.recordSuccess(board.id(), Instant.now(), 22, "full:2000-01-0" + (day + 1));
+            checker.check(reload(board));
+        }
+        assertThat(stored(board).get("R1").closedAt()).isNotNull();
+        assertThat(stored(board).get("R21").closedAt()).isNull();
+    }
+
     // -------------------------------------------------------------------------------------------- helpers
+
+    /** One page of a Workday site's India list (facet locationCountry=in), as its JSON API answers. */
+    private void stubWorkdayPage(String api, int offset, int total, List<String[]> idsAndPostedOn) {
+        List<Map<String, Object>> page = new ArrayList<>();
+        for (String[] job : idsAndPostedOn) {
+            page.add(Map.of("title", "Engineer " + job[0], "externalPath",
+                    "/job/India-Bengaluru/Engineer-" + job[0] + "_" + job[0], "locationsText", "India, Bengaluru",
+                    "postedOn", job[1]));
+        }
+        fakeBoards.stubFor(post(urlPathEqualTo(api + "/jobs"))
+                .withRequestBody(matchingJsonPath("$.appliedFacets.locationCountry[0]", equalTo("in")))
+                .withRequestBody(matchingJsonPath("$.offset", equalTo(String.valueOf(offset))))
+                .willReturn(okJson(JSON.writeValueAsString(Map.of("total", total, "jobPostings", page)))));
+    }
 
     /** Each test gets its own board and company, so content fingerprints never collide across tests. */
     private Board newBoard() {

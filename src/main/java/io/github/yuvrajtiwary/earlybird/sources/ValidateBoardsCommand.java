@@ -49,9 +49,7 @@ public final class ValidateBoardsCommand {
             }
             System.out.printf("Validating %d boards...%n", boards.size());
             var http = new SourceHttp(SourceHttp.userAgent(System.getenv("PUBLIC_BASE_URL")));
-            var sources = JobSources.create(http, JsonMapper.builder().build(),
-                    URI.create(GreenhouseSource.DEFAULT_BASE_URL), URI.create(LeverSource.DEFAULT_BASE_URL),
-                    URI.create(AshbySource.DEFAULT_BASE_URL), KekaSource.DEFAULT_BASE_URL);
+            var sources = JobSources.live(http, JsonMapper.builder().build());
             long start = System.nanoTime();
             List<Report> reports = new BoardValidator(sources).validate(boards);
             long seconds = (System.nanoTime() - start) / 1_000_000_000;

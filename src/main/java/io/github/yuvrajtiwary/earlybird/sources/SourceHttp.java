@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -30,6 +31,7 @@ import tools.jackson.core.JacksonException;
  *   <li>At most {@value #MAX_PER_HOST} requests at once per host, so ~150 boards on virtual threads can't
  *       hammer one platform.
  *   <li>Conditional GET: send the last ETag; an unchanged board answers 304 with no body.
+ *   <li>POST with a JSON body for platforms whose list is a search (Workday, issue #110), with the same rules.
  *   <li>5xx and network errors are retried twice within the tick; 404 and 429 are not.
  *   <li>Bodies over {@value #MAX_BODY_BYTES} bytes are rejected, so a broken endpoint can't exhaust memory.
  * </ul>
@@ -92,6 +94,23 @@ public final class SourceHttp {
      * @throws SourceException when the board can't be read
      */
     public <T> Result<T> get(URI uri, String etag, BodyReader<T> reader) {
+        return send(uri, etag, null, reader);
+    }
+
+    /**
+     * POSTs {@code json} to {@code uri} and reads the answer, retrying transient failures like {@link #get}.
+     *
+     * @throws SourceException when the board can't be read
+     */
+    public <T> T post(URI uri, String json, BodyReader<T> reader) {
+        return switch (send(uri, null, json, reader)) {
+            case Result.Ok<T>(T body, String ignored) -> body;
+            case Result.NotModified<T> ignored -> throw new SourceException(Kind.BAD_RESPONSE, 304,
+                    "304 to a POST from " + uri.getHost());
+        };
+    }
+
+    private <T> Result<T> send(URI uri, String etag, String json, BodyReader<T> reader) {
         Semaphore permits = permitsByHost.computeIfAbsent(uri.getHost(), h -> new Semaphore(MAX_PER_HOST, true));
         for (int attempt = 0; ; attempt++) {
             try {
@@ -101,7 +120,7 @@ public final class SourceHttp {
                 throw new SourceException(Kind.NETWORK, 0, null, "interrupted", e);
             }
             try {
-                return once(uri, etag, reader);
+                return once(uri, etag, json, reader);
             } catch (SourceException e) {
                 if (!e.retryable() || attempt >= retryBackoff.size()) {
                     throw e;
@@ -113,10 +132,13 @@ public final class SourceHttp {
         }
     }
 
-    private <T> Result<T> once(URI uri, String etag, BodyReader<T> reader) {
+    private <T> Result<T> once(URI uri, String etag, String json, BodyReader<T> reader) {
         try {
-            return client.get()
-                    .uri(uri)
+            RestClient.RequestBodySpec spec = client.method(json == null ? HttpMethod.GET : HttpMethod.POST).uri(uri);
+            if (json != null) {
+                spec.contentType(MediaType.APPLICATION_JSON).body(json);
+            }
+            return spec
                     .headers(h -> {
                         h.setAccept(List.of(MediaType.APPLICATION_JSON));
                         if (etag != null && !etag.isBlank()) {

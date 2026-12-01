@@ -42,7 +42,7 @@ class SeedBoardsTest {
     void rejectsBadLinesWithTheirLineNumber() {
         assertThatThrownBy(() -> parse("greenhouse,stripe,stripe.com,Stripe\n")).hasMessageContaining("header");
         assertThatThrownBy(() -> parse("source,token,company\ngreenhouse,stripe,Stripe\n")).hasMessageContaining("header");
-        assertThatThrownBy(() -> parse(HEADER + "workday,x,x.com,X\n"))
+        assertThatThrownBy(() -> parse(HEADER + "smartrecruiters,x,x.com,X\n"))
                 .hasMessageContaining("line 2").hasMessageContaining("unknown source");
         assertThatThrownBy(() -> parse(HEADER + "greenhouse,../etc,x.com,X\n")).hasMessageContaining("invalid token");
         assertThatThrownBy(() -> parse(HEADER + "greenhouse,x,x.com,\n")).hasMessageContaining("company is empty");

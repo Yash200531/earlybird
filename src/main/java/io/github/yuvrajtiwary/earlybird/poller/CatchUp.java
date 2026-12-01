@@ -11,10 +11,13 @@ import io.github.yuvrajtiwary.earlybird.sources.SourceJob;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -52,6 +55,9 @@ public class CatchUp {
 
     private static final java.util.regex.Pattern INDIA =
             java.util.regex.Pattern.compile(INDIA_LOCATION, java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** Jobs described one call each (Workday) per board and night, so one large site can't take the whole night. */
+    static final int MAX_DESCRIBED_PER_BOARD = 100;
 
     public record Result(int candidates, int boards, int described, int boardsFailed) {}
 
@@ -94,11 +100,25 @@ public class CatchUp {
         return result;
     }
 
-    /** One list call with descriptions per board (Greenhouse content=true; the others list them anyway). */
+    /**
+     * One list call with descriptions per board (Greenhouse content=true; Lever, Ashby and Keka list them anyway).
+     * Workday lists none, so the wanted jobs alone are described, one call each (issue #110).
+     */
     private int describe(Board board, List<CatchUpCandidate> wanted, Instant now) {
         var source = sources.get(board.source());
-        if (!(source.fetch(board.token(), null, true) instanceof FetchResult.Jobs(List<SourceJob> jobs, String ignored))) {
+        if (!(source.fetch(board.token(), null, true) instanceof FetchResult.Jobs listed)) {
             return 0;
+        }
+        Set<String> wantedIds = new HashSet<>();
+        wanted.forEach(c -> wantedIds.add(c.externalId()));
+        List<SourceJob> jobs = listed.jobs();
+        List<SourceJob> undescribed = jobs.stream()
+                .filter(j -> wantedIds.contains(j.externalId()) && (j.description() == null || j.description().isBlank()))
+                .limit(MAX_DESCRIBED_PER_BOARD)
+                .toList();
+        if (!undescribed.isEmpty()) {
+            jobs = new ArrayList<>(jobs);
+            jobs.addAll(source.describe(board.token(), undescribed));
         }
         Map<String, String> descriptions = new HashMap<>();
         for (SourceJob job : jobs) {

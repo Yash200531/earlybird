@@ -75,7 +75,7 @@ public final class GreenhouseSource implements JobSource {
     public List<SourceJob> describe(String token, List<SourceJob> jobs) {
         if (jobs.size() > DETAIL_CALLS_LIMIT) {
             Map<String, SourceJob> withContent = new HashMap<>();
-            if (fetch(token, null, true) instanceof FetchResult.Jobs(List<SourceJob> all, String ignored)) {
+            if (fetch(token, null, true) instanceof FetchResult.Jobs(List<SourceJob> all, String ignored, boolean whole)) {
                 all.forEach(j -> withContent.put(j.externalId(), j));
             }
             return jobs.stream()

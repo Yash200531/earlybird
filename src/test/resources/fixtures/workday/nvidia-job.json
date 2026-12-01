@@ -1,0 +1,31 @@
+{
+ "jobPostingInfo": {
+  "id": "48aa0e89a4901045cb78b14026830000",
+  "title": "Senior Data Platform Engineer",
+  "jobDescription": "<h2><br /></h2><p>NVIDIA drives innovation in computer graphics, gaming, AI, and accelerated computing. We are searching for a Senior Data &amp; AI Platform Engineer experienced in both data and software engineering. This role plays an important part in developing scalable enterprise data platforms and AI-ready solutions. You will design, build, and improve data platforms that enable analytics, enterprise applications, generative AI, and intelligent workflows.<br /></p><p>Your role involves working within the data and application ecosystem. You will cooperate with Product, AI and machine learning, Data, Security, Solution Architecture, and Engineering teams. Together, you will provide secure, reliable, scalable, and governed data solutions used globally.<br /></p><h2>What you\u2019ll be doing:</h2><ul><li>Plan, implement, and manage scalable data pipelines and data platforms employing Databricks, Python, SQL, and related technologies.</li><li>Build reusable systems for ingesting, transforming, modeling, and delivering both structured and unstructured enterprise data.</li><li>Design lakehouse architectures and manage data products that support analytics, enterprise applications, AI, and agentic use cases.</li><li>Combine data from various enterprise platforms, such as databases, APIs, Salesforce, SaaS applications, and other business systems.</li><li>Modernize legacy data processing and integration workloads into scalable cloud and Databricks-based architectures.</li><li>Develop dependable data structures for generative AI, retrieval-augmented generation, AI assistants, and agentic applications.</li><li>Design and implement solutions concerning data quality, lineage, security, access control, monitoring, observability, and operational reliability.</li><li>Improve data processing performance, scalability, reliability, and cost efficiency across production workloads.</li><li>Build reusable APIs and data services that enable applications, analytics platforms, and AI solutions to securely consume enterprise data.</li><li>Develop engineering strategies for automated testing, code quality, continuous integration and delivery, deployment, monitoring, documentation, and production readiness.</li><li>Investigate complex production and data issues and develop solutions that improve platform reliability and maintainability.</li><li>Lead technical design discussions, evaluate implementation approaches, mentor engineers, and contribute to engineering standards and collaborative team practices.<br /></li></ul><h2>What we need to see:</h2><ul><li>A bachelor\u2019s degree or equivalent experience in Computer Science, Engineering, Data Engineering, or a related technical field is encouraged.</li><li>5&#43; years of professional software, platform, or data engineering experience, including building and operating production data solutions.</li><li>Strong proficiency in Python and SQL and experience developing production-quality software and data pipelines.</li><li>Hands-on experience with Databricks, Apache Spark, or comparable distributed data-processing platforms.</li><li>Experience designing ETL/ELT pipelines, data models, distributed data-processing solutions, and scalable data architectures.</li><li>Experience linking enterprise systems via APIs, databases, connectors, messaging, or similar integration technologies.</li><li>Experience designing data services, enterprise integrations, and reliable production data workflows.</li><li>Experience with software development methods including Git, automated testing, continuous integration and delivery, monitoring, observability, and production operations.</li><li>Understanding of data security, access controls, authentication, governance, and enterprise data-management principles.</li><li>Ability to independently drive technical initiatives, make informed architecture decisions, troubleshoot complex systems, communicate with technical and non-technical teams.<br /></li></ul><h2>Ways to stand out from the crowd:</h2><ul><li>Extensive knowledge of Databricks Lakehouse, Delta Lake, Unity Catalog, Spark performance tuning, and data governance.</li><li>Experience designing reusable data platforms, frameworks, APIs, and data products used by multiple applications or teams.</li><li>Experience building streaming, event-driven, CDC, or near-real-time data-processing architectures.</li><li>Experience connecting enterprise platforms such as Salesforce and other business applications with modern data platforms.</li></ul><br /><p>NVIDIA is widely considered to be one of the technology world\u2019s most desirable employers. We have some of the most forward-thinking and hardworking people in the world working for us. If you\u2019re creative, eager to tackle meaningful business problems, and enjoy having fun, NVIDIA is the perfect company to work for.</p><p style=\"text-align:inherit\"></p><p style=\"text-align:inherit\"></p><p style=\"text-align:inherit\"></p><p style=\"text-align:inherit\"></p>",
+  "location": "India, Pune",
+  "postedOn": "Posted Today",
+  "startDate": "2026-12-01",
+  "timeType": "Full time",
+  "jobReqId": "JR2030586",
+  "jobPostingId": "Senior-Data-Platform-Engineer_JR2030586",
+  "jobPostingSiteId": "NVIDIAExternalCareerSite",
+  "country": {
+   "descriptor": "India",
+   "id": "c4f78be1a8f14da0ab49ce1162348a5e"
+  },
+  "canApply": true,
+  "posted": true,
+  "includeResumeParsing": true,
+  "jobRequisitionLocation": {
+   "descriptor": "India, Pune",
+   "country": {
+    "descriptor": "India",
+    "id": "c4f78be1a8f14da0ab49ce1162348a5e",
+    "alpha2Code": "IN"
+   }
+  },
+  "externalUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/India-Pune/Senior-Data-Platform-Engineer_JR2030586"
+ },
+ "userAuthenticated": false
+}

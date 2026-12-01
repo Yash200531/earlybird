@@ -165,6 +165,8 @@ public record EarlyBirdProperties(
             @DefaultValue("https://api.ashbyhq.com") URI ashbyBaseUrl,
             /** A template: {tenant} is each company's keka.com subdomain (issue #16). */
             @DefaultValue("https://{tenant}.keka.com") String kekaBaseUrl,
+            /** A template: {host} is each site's {tenant}.{wdN}, e.g. nvidia.wd5 (issue #110). */
+            @DefaultValue("https://{host}.myworkdayjobs.com") String workdayBaseUrl,
             @DefaultValue("classpath:boards/seed-boards.csv") String seedFile,
             /** Boards found by board discovery (issue #28), loaded like the seed list. Empty skips it. */
             @DefaultValue("classpath:boards/discovered-boards.csv") String discoveredFile) {}
@@ -336,6 +338,11 @@ public record EarlyBirdProperties(
             String keka = sources.kekaBaseUrl();
             if (keka == null || !keka.contains("{tenant}") || !keka.matches("https?://.+")) {
                 p.add("earlybird.sources.keka-base-url must be an http(s) URL template containing {tenant}, got " + keka);
+            }
+            String workday = sources.workdayBaseUrl();
+            if (workday == null || !workday.contains("{host}") || !workday.matches("https?://.+")) {
+                p.add("earlybird.sources.workday-base-url must be an http(s) URL template containing {host}, got "
+                        + workday);
             }
         }
         return p;
