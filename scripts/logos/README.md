@@ -28,16 +28,6 @@ tile of about 3 KB.
 java -Djava.awt.headless=true scripts/logos/LogoThumbs.java src/main/resources/static/logos src/main/resources/static/logos/mini
 ```
 
-The home page's logo strip (issue #98) uses light silhouettes instead: each logo cloud-white on a transparent
-background, in a 16-step palette of about 2 KB. Only wordmarks read well at that size, so pick from those. Make them
-for the domains in `WebController.LOGO_CLOUD`:
-
-```bash
-java -Djava.awt.headless=true scripts/logos/LogoCloud.java src/main/resources/static/logos src/main/resources/static/img/cloud stripe.com cred.club ...
-```
-
-`WebControllerTest` fails if a company in the strip isn't a watched board or has no silhouette.
-
 Look at the result before committing. A contact sheet of the PNGs is the quickest check. Then bump
 `AlertFormatter.LOGO_VERSION`, because Telegram caches each preview URL. `LogoCardsTest` fails if a seed company
 has no card or no tile.

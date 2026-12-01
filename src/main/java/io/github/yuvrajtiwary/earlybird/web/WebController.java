@@ -5,9 +5,6 @@ import io.github.yuvrajtiwary.earlybird.config.EarlyBirdProperties;
 import io.github.yuvrajtiwary.earlybird.config.Role;
 import io.github.yuvrajtiwary.earlybird.telegram.Cards;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.core.env.Environment;
@@ -52,33 +49,10 @@ class WebController {
         model.addAttribute("previewImage", previewImage);
     }
 
-    /**
-     * The home page's logo cloud (issue #98): companies whose boards EarlyBird watches, Indian and global in turn,
-     * by domain and name. Wordmarks only, since a small icon over a tiny name is unreadable at logo-cloud size. Each
-     * has a light silhouette in {@code static/img/cloud/}, made by scripts/logos/LogoCloud.java (WebControllerTest
-     * checks both).
-     */
-    static final Map<String, String> LOGO_CLOUD = logoCloud("stripe.com", "Stripe", "cred.club", "CRED",
-            "openai.com", "OpenAI", "groww.in", "Groww", "anthropic.com", "Anthropic", "paytm.com", "Paytm",
-            "mongodb.com", "MongoDB", "atlan.com", "Atlan", "spotify.com", "Spotify", "inmobi.com", "InMobi",
-            "coinbase.com", "Coinbase", "druva.com", "Druva", "airbnb.com", "Airbnb", "wingify.com", "Wingify",
-            "gitlab.com", "GitLab", "tekion.com", "Tekion", "elevenlabs.io", "ElevenLabs", "truecaller.com",
-            "Truecaller", "cohere.com", "Cohere", "uipath.com", "UiPath", "reddit.com", "Reddit", "okta.com", "Okta",
-            "duolingo.com", "Duolingo", "twilio.com", "Twilio", "scale.com", "Scale AI", "webflow.com", "Webflow");
-
-    private static Map<String, String> logoCloud(String... domainsAndNames) {
-        Map<String, String> logos = new LinkedHashMap<>();
-        for (int i = 0; i < domainsAndNames.length; i += 2) {
-            logos.put(domainsAndNames[i], domainsAndNames[i + 1]);
-        }
-        return Collections.unmodifiableMap(logos);
-    }
-
     @GetMapping("/")
     String home(Model model) {
         model.addAttribute("home", data.home());
         model.addAttribute("latest", data.newestTechJobs());
-        model.addAttribute("logos", LOGO_CLOUD);
         return "index";
     }
 

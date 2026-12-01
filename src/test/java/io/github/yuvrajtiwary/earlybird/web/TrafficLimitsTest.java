@@ -93,7 +93,7 @@ class TrafficLimitsTest {
         assertThat(TrafficLimits.kindOf("/logos/acme.com.png")).isEqualTo(TrafficLimits.Kind.IMAGE);
         assertThat(TrafficLimits.kindOf("/cards/welcome.png")).isEqualTo(TrafficLimits.Kind.IMAGE);
         // Issue #98: the home page's own pictures are part of the page, not the alerts' image budget.
-        assertThat(TrafficLimits.kindOf("/img/cloud/stripe.com.png")).isEqualTo(TrafficLimits.Kind.PAGE);
+        assertThat(TrafficLimits.kindOf("/img/stripe-card.png")).isEqualTo(TrafficLimits.Kind.PAGE);
         for (int i = 0; i < 50; i++) {
             assertThat(get("/logos/mini/acme" + i + ".com.png", "203.0.113.9", null).getStatus()).isEqualTo(200);
         }

@@ -5,12 +5,9 @@
 <header th:replace="~{fragments :: nav('/')}"></header>
 <main id="content" tabindex="-1">
 
-  <!-- The hero (issue #98): one promise, two ways in, and shortcuts into the live feed. -->
+  <!-- The hero (issues #98, #106): one promise and three ways in. -->
   <section class="hero wrap">
-    <a class="announce" th:href="${fledglingUrl}"><span class="badge">New</span>
-      Every alert now comes with a mock interview, on Fledgling<svg class="icon" aria-hidden="true"
-          focusable="false"><use href="#i-arrow"/></svg></a>
-    <h1>Hear about new jobs<br class="wide-only"> <em class="accent">before</em> everyone else.</h1>
+    <h1>Hear about new jobs<br class="wide-only"> <span class="accent">before everyone else.</span></h1>
     <p class="lead">EarlyBird watches the careers pages of tech companies around the clock. Minutes after a job that
       fits you goes live, it sends you a Telegram alert with your match score, the skills you're missing, and a mock
       interview for that exact role.</p>
@@ -20,102 +17,43 @@
       <a class="button ghost" href="/live"><span class="live-dot" aria-hidden="true"></span>Browse live jobs<svg
           class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a>
     </div>
+    <div class="cta-row next">
+      <a class="button ghost" th:href="${fledglingUrl}"><svg class="icon" aria-hidden="true" focusable="false"><use
+          href="#i-mic"/></svg>Explore Fledgling<svg class="icon" aria-hidden="true" focusable="false"><use
+          href="#i-out"/></svg></a>
+    </div>
     <ul class="assurances">
       <li><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>Free, no sign-up form</li>
       <li><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>Your resume is never
         stored</li>
       <li><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>Open source, MIT</li>
     </ul>
-    <nav class="quick" aria-label="Popular searches">
-      <span class="quick-label">Jump into the live feed</span>
-      <a href="/live?where=india&amp;level=fresher"><svg class="icon" aria-hidden="true" focusable="false"><use
-          href="#i-sprout"/></svg>Fresher jobs in India</a>
-      <a href="/live?level=internship"><svg class="icon" aria-hidden="true" focusable="false"><use
-          href="#i-cap"/></svg>Internships</a>
-      <a href="/live?role=data_science_ml"><svg class="icon" aria-hidden="true" focusable="false"><use
-          href="#role-data_science_ml"/></svg>AI &amp; ML</a>
-      <a href="/live?role=backend"><svg class="icon" aria-hidden="true" focusable="false"><use
-          href="#role-backend"/></svg>Backend</a>
-      <a href="/live?where=remote"><svg class="icon" aria-hidden="true" focusable="false"><use
-          href="#i-globe"/></svg>Remote</a>
-      <a href="/live?level=senior"><svg class="icon" aria-hidden="true" focusable="false"><use
-          href="#i-rise"/></svg>Senior roles</a>
-    </nav>
   </section>
 
-  <!-- The product, as it arrives: the alert on the left, why it matched and what to do next on the right. -->
+  <!-- The product, as it arrives: an example alert, floating gently below the hero. -->
   <section class="showcase wrap" aria-label="An example alert">
     <div class="window">
       <div class="window-bar" aria-hidden="true">
         <span class="dots"><i></i><i></i><i></i></span>
         <span class="address"><svg class="icon" focusable="false"><use href="#i-lock"/></svg>t.me/EarlyBirdJobsBot</span>
       </div>
-      <div class="window-body">
-        <div class="chat-pane">
-          <div class="chat-head" aria-hidden="true">
-            <span class="avatar"><svg th:replace="~{fragments :: mark}"></svg></span>
-            <span class="who"><strong>EarlyBird</strong><small>bot</small></span>
-          </div>
-          <div class="bubble">
-            <img class="card" src="/img/stripe-card.png?v=1" width="640" height="320"
-                 alt="Stripe's logo card, as the bot shows it above the alert">
-            <p><b>Backend Engineer I</b><br>Stripe · Bengaluru · Hybrid</p>
-            <p>78% match · 0–2 yrs · 2 min ago<br>You have: Java, Spring Boot, PostgreSQL<br>To learn: Kafka,
-              Docker</p>
-            <span class="time" aria-hidden="true">09:41</span>
-          </div>
-          <div class="keyboard" aria-hidden="true">
-            <span>Apply ↗</span><span>Mock interview ↗</span><span>👍</span><span>👎</span>
-          </div>
+      <div class="chat-pane">
+        <div class="chat-head" aria-hidden="true">
+          <span class="avatar"><svg th:replace="~{fragments :: mark}"></svg></span>
+          <span class="who"><strong>EarlyBird</strong><small>bot</small></span>
         </div>
-        <div class="match-pane">
-          <p class="pane-label">Why it reached you</p>
-          <div class="match-head">
-            <svg class="ring" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-              <circle class="ring-track" cx="32" cy="32" r="27"/>
-              <circle class="ring-fill" cx="32" cy="32" r="27" pathLength="100" stroke-dasharray="78 100"
-                      transform="rotate(-90 32 32)"/>
-              <text x="32" y="37" text-anchor="middle">78%</text>
-            </svg>
-            <div><b>A strong match</b><small>Scored against the profile you set up in the bot</small></div>
-          </div>
-          <ul class="fit">
-            <li><span>Role</span><b>Backend</b><svg class="icon ok" aria-hidden="true" focusable="false"><use
-                href="#i-check"/></svg></li>
-            <li><span>Experience</span><b>0–2 years asked</b><svg class="icon ok" aria-hidden="true"
-                focusable="false"><use href="#i-check"/></svg></li>
-            <li><span>Where</span><b>Bengaluru, hybrid</b><svg class="icon ok" aria-hidden="true"
-                focusable="false"><use href="#i-check"/></svg></li>
-          </ul>
-          <div class="skill-row"><span class="skill-label">You have</span>
-            <span class="skill have">Java</span><span class="skill have">Spring Boot</span><span
-                class="skill have">PostgreSQL</span></div>
-          <div class="skill-row"><span class="skill-label">To learn</span>
-            <span class="skill learn">Kafka</span><span class="skill learn">Docker</span></div>
-          <ol class="timeline">
-            <li><time>09:39</time>Posted on Stripe's careers page</li>
-            <li><time>09:41</time>In your Telegram, with the link to apply</li>
-            <li class="next"><time>Next</time>Practice the interview on Fledgling</li>
-          </ol>
+        <div class="bubble">
+          <img class="card" src="/img/stripe-card.png?v=1" width="640" height="320"
+               alt="Stripe's logo card, as the bot shows it above the alert">
+          <p><b>Backend Engineer I</b><br>Stripe · Bengaluru · Hybrid</p>
+          <p>78% match · 0–2 yrs · 2 min ago<br>You have: Java, Spring Boot, PostgreSQL<br>To learn: Kafka,
+            Docker</p>
+          <span class="time" aria-hidden="true">09:41</span>
+        </div>
+        <div class="keyboard" aria-hidden="true">
+          <span>Apply ↗</span><span>Mock interview ↗</span><span>👍</span><span>👎</span>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!--
-    Companies whose boards are watched, a few of the hundreds: light silhouettes made by scripts/logos/LogoCloud.java.
-    Two copies of the list scroll as one, so the loop has no seam; the second is hidden from screen readers.
-  -->
-  <section class="logo-cloud" aria-labelledby="teams">
-    <p id="teams" class="logo-cloud-label">Fresh jobs from teams like these, and hundreds more</p>
-    <div class="marquee">
-      <ul class="marquee-track">
-        <li th:each="l : ${logos}"><img th:src="|/img/cloud/${l.key}.png?v=1|" th:alt="${l.value}"
-              decoding="async"></li>
-      </ul>
-      <ul class="marquee-track" aria-hidden="true">
-        <li th:each="l : ${logos}"><img th:src="|/img/cloud/${l.key}.png?v=1|" alt="" decoding="async"></li>
-      </ul>
     </div>
   </section>
 
@@ -138,7 +76,7 @@
     <div class="section-head split">
       <div>
         <p class="kicker">Just found</p>
-        <h2 id="found">Fresh off the <em class="accent">boards</em></h2>
+        <h2 id="found">Fresh off the <span class="accent">boards</span></h2>
         <p class="muted">The newest tech roles, in India, remote and abroad. Each comes with a mock interview.</p>
       </div>
       <a class="button ghost small" href="/live">Open the live feed<svg class="icon" aria-hidden="true"
@@ -152,7 +90,7 @@
   <section class="section wrap" aria-labelledby="why">
     <div class="section-head center">
       <p class="kicker">Why EarlyBird</p>
-      <h2 id="why">Built for the <em class="accent">first few minutes</em></h2>
+      <h2 id="why">Built for the <span class="accent">first few minutes</span></h2>
       <p class="muted">Apply while a posting is minutes old, not days, and walk in having practiced it.</p>
     </div>
     <div class="bento">
@@ -218,7 +156,7 @@
   <section class="section wrap" aria-labelledby="how">
     <div class="section-head center">
       <p class="kicker">How it works</p>
-      <h2 id="how">From a new job to a <em class="accent">ready answer</em></h2>
+      <h2 id="how">From a new job to a <span class="accent">ready answer</span></h2>
     </div>
     <ol class="steps">
       <li>
@@ -248,7 +186,7 @@
   <section class="section wrap fledgling" aria-labelledby="practice">
     <div class="fledgling-copy">
       <p class="kicker">Then, the interview</p>
-      <h2 id="practice">Walk in having <em class="accent">already answered</em> it once</h2>
+      <h2 id="practice">Walk in having <span class="accent">already answered</span> it once</h2>
       <p class="muted">Fledgling is EarlyBird's sibling. It runs a free AI mock interview for the role you're going
         for, with questions written for the job and your resume, and a score on four skills after every answer.</p>
       <ul class="ticks">
@@ -311,7 +249,7 @@
   <section class="finale wrap" aria-labelledby="cta">
     <div class="finale-card">
       <svg th:replace="~{fragments :: logo}"></svg>
-      <h2 id="cta">Your next job just went live. <em class="accent">Be first.</em></h2>
+      <h2 id="cta">Your next job just went live. <span class="accent">Be first.</span></h2>
       <p class="muted">Setup takes about a minute in Telegram, and it's free.</p>
       <div class="cta-row">
         <a class="button primary" th:href="${telegramUrl}"><svg class="icon" aria-hidden="true"

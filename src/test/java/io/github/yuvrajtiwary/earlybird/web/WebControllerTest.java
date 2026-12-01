@@ -11,6 +11,17 @@ import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 /** Issue #26: optional build metadata is rendered without a separate Spring application context. */
 class WebControllerTest {
 
+    /** Renders the real templates without a Spring context. */
+    private static SpringTemplateEngine engine() {
+        var resolver = new ClassLoaderTemplateResolver();
+        resolver.setPrefix("templates/");
+        resolver.setSuffix(".html");
+        resolver.setTemplateMode("HTML");
+        var engine = new SpringTemplateEngine();
+        engine.setTemplateResolver(resolver);
+        return engine;
+    }
+
     private static final String SHA = "0123456789abcdef0123456789abcdef01234567";
 
     @Test
@@ -45,12 +56,7 @@ class WebControllerTest {
 
     @Test
     void commitWithoutVersionRendersWithoutVersionLabel() {
-        var resolver = new ClassLoaderTemplateResolver();
-        resolver.setPrefix("templates/");
-        resolver.setSuffix(".html");
-        resolver.setTemplateMode("HTML");
-        var engine = new SpringTemplateEngine();
-        engine.setTemplateResolver(resolver);
+        var engine = engine();
 
         var model = new ExtendedModelMap();
         WebController.addBuildMetadata(model, null, SHA);
@@ -66,12 +72,7 @@ class WebControllerTest {
     /** Issue #94: /live renders its filters (the template reads LiveFilter through SpEL) and an empty result. */
     @Test
     void liveRendersItsFiltersAndAnEmptyResult() {
-        var resolver = new ClassLoaderTemplateResolver();
-        resolver.setPrefix("templates/");
-        resolver.setSuffix(".html");
-        resolver.setTemplateMode("HTML");
-        var engine = new SpringTemplateEngine();
-        engine.setTemplateResolver(resolver);
+        var engine = engine();
         var context = new Context();
         context.setVariable("rows", java.util.List.of());
         context.setVariable("filter", LiveFilter.of("backend", "india", "fresher", "kotlin"));
@@ -88,25 +89,25 @@ class WebControllerTest {
     }
 
     /**
-     * Issue #98: every company in the home page's logo cloud is a board EarlyBird watches, and has the light
-     * silhouette the page shows (scripts/logos/LogoCloud.java).
+     * Issue #106: the hero is one headline, whose pink line is plain text in the same font, and three ways in, with
+     * Explore Fledgling under Browse live jobs. No announcement pill, shortcuts, "why it matched" pane or logo strip.
      */
     @Test
-    void theLogoCloudShowsWatchedCompaniesWithTheirSilhouettes() throws Exception {
-        java.util.Set<String> watched = new java.util.HashSet<>();
-        for (String list : java.util.List.of("seed-boards.csv", "discovered-boards.csv")) {
-            try (var in = getClass().getResourceAsStream("/boards/" + list)) {
-                new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines()
-                        .filter(line -> !line.startsWith("#") && !line.startsWith("source,"))
-                        .map(line -> line.split(",", 4))
-                        .filter(fields -> fields.length == 4)
-                        .forEach(fields -> watched.add(fields[2]));
-            }
-        }
-        assertThat(WebController.LOGO_CLOUD).hasSizeGreaterThanOrEqualTo(12);
-        assertThat(WebController.LOGO_CLOUD.keySet()).allSatisfy(domain -> {
-            assertThat(watched).as("%s is a watched board", domain).contains(domain);
-            assertThat(getClass().getResource("/static/img/cloud/" + domain + ".png")).as(domain).isNotNull();
-        });
+    void theHomePageHeroIsCleanWithExploreFledglingUnderBrowseLiveJobs() {
+        var context = new Context();
+        context.setVariable("home", new PublicData.Home(763, 40, 12, "1.2 min", 3283));
+        context.setVariable("latest", java.util.List.of());
+        context.setVariable("telegramUrl", "https://t.me/EarlyBirdJobsBot");
+        context.setVariable("fledglingUrl", WebController.FLEDGLING);
+        context.setVariable("githubUrl", WebController.GITHUB);
+
+        String html = engine().process("index", context);
+
+        assertThat(html).contains("<span class=\"accent\">before everyone else.</span></h1>",
+                        "<a class=\"button ghost\" href=\"" + WebController.FLEDGLING + "\">", "Explore Fledgling")
+                .doesNotContain("<em class=\"accent\"", "Every alert now comes with", "Jump into the live feed",
+                        "Why it reached you", "teams like these", "/img/cloud/");
+        assertThat(html.indexOf("Explore Fledgling")).isGreaterThan(html.indexOf("Browse live jobs"))
+                .isLessThan(html.indexOf("class=\"assurances\""));
     }
 }
