@@ -35,9 +35,10 @@ public class LogoCards {
     static final double WORDMARK_RATIO = 2.2;
     /**
      * Found images that would mislead: Wikidata's logo for Nium is its Instarem brand, and PubMatic's site icon is a
-     * plain blue square (issue #100). These get a name card.
+     * plain blue square (issue #100). DXC's outlined wordmark and HPE's tiny name don't read on a card (issue #110).
+     * These get a name card.
      */
-    static final java.util.Set<String> NAME_ONLY = java.util.Set.of("nium.com", "pubmatic.com");
+    static final java.util.Set<String> NAME_ONLY = java.util.Set.of("nium.com", "pubmatic.com", "dxc.com", "hpe.com");
 
     public static void main(String[] args) throws IOException {
         Path out = Path.of(args[2]);

@@ -486,4 +486,153 @@ lever,wmg,wmg.com,Warner Music Group
 
 # Issue #110: MNCs and their India tech centres on Workday, found in the Common Crawl index and among well-known
 # names; each listed India jobs on 2026-12-02, with at least 3 software or data roles among its 20 newest.
+workday,adobe.wd5.external_experienced,adobe.com,Adobe
+workday,ag.wd3.Airbus,airbus.com,Airbus
+workday,abglobal.wd1.alliancebernsteincareers,alliancebernstein.com,AllianceBernstein
+workday,altera.wd1.Altera,altera.com,Altera
+workday,amgen.wd1.Careers,amgen.com,Amgen
+workday,analogdevices.wd1.External,analog.com,Analog Devices
+workday,amat.wd1.External,appliedmaterials.com,Applied Materials
+workday,aptiv.wd5.APTIV_CAREERS,aptiv.com,Aptiv
+workday,arcticwolf.wd1.External,arcticwolf.com,Arctic Wolf
+workday,aresmgmt.wd1.External,aresmgmt.com,Ares Management
+workday,aristocrat.wd3.AristocratExternalCareersSite,aristocrat.com,Aristocrat
+workday,astrazeneca.wd3.Careers,astrazeneca.com,AstraZeneca
+workday,athenahealth.wd1.External,athenahealth.com,athenahealth
+workday,aveva.wd3.AVEVA_careers,aveva.com,AVEVA
+workday,barclays.wd3.External_Career_Site_Barclays,home.barclays,Barclays
+workday,baxter.wd1.baxter,baxter.com,Baxter
+workday,bentleysystems.wd5.bentley,bentley.com,Bentley Systems
+workday,blackline.wd108.BlackLineCareers,blackline.com,BlackLine
+workday,blackrock.wd1.BlackRock_Professional,blackrock.com,BlackRock
+workday,jda.wd5.JDA_Careers,blueyonder.com,Blue Yonder
+workday,boeing.wd1.EXTERNAL_CAREERS,boeing.com,Boeing
+workday,bpinternational.wd3.bpCareers,bp.com,bp
+workday,bristolmyerssquibb.wd5.BMS,bms.com,Bristol Myers Squibb
+workday,broadcom.wd1.External_Career,broadcom.com,Broadcom
+workday,broadridge.wd5.Careers,broadridge.com,Broadridge
+workday,cadence.wd1.External_Careers,cadence.com,Cadence
+workday,cae.wd3.career,cae.com,CAE
+workday,calix.wd1.ExternalInternational,calix.com,Calix
+workday,candescent.wd501.Hiring,candescent.com,Candescent
+workday,capitalone.wd12.Capital_One,capitalone.com,Capital One
+workday,cardinalhealth.wd1.EXT,cardinalhealth.com,Cardinal Health
+workday,cat.wd5.CaterpillarCareers,caterpillar.com,Caterpillar
+workday,myhrabc.wd5.Global,cencora.com,Cencora
+workday,cerence.wd5.Cerence,cerence.com,Cerence
+workday,ciena.wd5.Careers,ciena.com,Ciena
+workday,cisco.wd5.Cisco_Careers,cisco.com,Cisco
+workday,citi.wd5.2,citi.com,Citi
+workday,clearwateranalytics.wd1.Clearwater_Analytics_Careers,cwan.com,Clearwater Analytics
+workday,cmegroup.wd1.cme_careers,cmegroup.com,CME Group
+workday,crowdstrike.wd5.crowdstrikecareers,crowdstrike.com,CrowdStrike
+workday,dentsuaegis.wd3.DAN_GLOBAL,dentsu.com,dentsu
+workday,db.wd3.DBWebSite,db.com,Deutsche Bank
+workday,dowjones.wd1.News_Corp_Careers,dowjones.com,Dow Jones
+workday,dxctechnology.wd1.DXCJobs,dxc.com,DXC Technology
+workday,ebay.wd5.apply,ebay.com,eBay
+workday,edwards.wd5.EdwardsCareers,edwards.com,Edwards Lifesciences
+workday,lilly.wd115.LLY,lilly.com,Eli Lilly
+workday,empower.wd12.empower,empower.com,Empower
+workday,epicorsoftware.wd5.epicorjobs,epicor.com,Epicor
+workday,equinix.wd1.External,equinix.com,Equinix
+workday,evolent.wd1.External,evolent.com,Evolent
+workday,expedia.wd108.search,expediagroup.com,Expedia Group
+workday,ffive.wd5.f5jobs,f5.com,F5
+workday,fmr.wd1.FidelityCareers,fidelity.com,Fidelity Investments
+workday,finastra.wd3.FINC,finastra.com,Finastra
+workday,fis.wd5.SearchJobs,fisglobal.com,FIS
+workday,flexerasoftware.wd1.FlexeraSoftware,flexera.com,Flexera
+workday,flutterbe.wd3.Group_External,flutter.com,Flutter Entertainment
+workday,fractal.wd1.Careers,fractal.ai,Fractal
+workday,gartner.wd5.EXT,gartner.com,Gartner
+workday,geaerospace.wd5.GE_ExternalSite,geaerospace.com,GE Aerospace
+workday,gehc.wd5.GEHC_ExternalSite,gehealthcare.com,GE HealthCare
+workday,genesys.wd1.Genesys,genesys.com,Genesys
+workday,globalfoundries.wd1.External,gf.com,GlobalFoundries
+workday,gsknch.wd3.GSKCareers,gsk.com,GSK
+workday,hpe.wd5.Jobsathpe,hpe.com,Hewlett Packard Enterprise
+workday,hp.wd5.ExternalCareerSite,hp.com,HP
+workday,ig.wd103.EXT_IG,ig.com,IG Group
+workday,illumina.wd1.illumina-careers,illumina.com,Illumina
+workday,magnitudesoftware.wd1.External,insightsoftware.com,insightsoftware
+workday,intel.wd1.External,intel.com,Intel
+workday,invesco.wd1.IVZ,invesco.com,Invesco
+workday,iqvia.wd1.IQVIA,iqvia.com,IQVIA
+workday,itron.wd5.Itron,itron.com,Itron
+workday,jabil.wd5.Jabil_Careers,jabil.com,Jabil
+workday,jiostar.wd102.JioStar,jiostar.com,JioStar
+workday,kla.wd1.Search,kla.com,KLA
+workday,lnw.wd5.LightWonderExternalCareers,lnw.com,Light & Wonder
+workday,litera.wd12.Litera_Careers,litera.com,Litera
+workday,logitech.wd5.Logitech,logitech.com,Logitech
+workday,lowes.wd5.LWS_External_CS,lowes.com,Lowe's
+workday,mgpru.wd3.mandgprudential,mandg.com,M&G
+workday,marvell.wd1.MarvellCareers,marvell.com,Marvell
+workday,mastercard.wd1.CorporateCareers,mastercard.com,Mastercard
+workday,medtronic.wd1.MedtronicCareers,medtronic.com,Medtronic
+workday,michelinhr.wd3.Michelin,michelin.com,Michelin
+workday,micron.wd1.External,micron.com,Micron
+workday,mksinst.wd1.MKSCareersEMEA,mks.com,MKS Instruments
+workday,modmed.wd501.ModMed12,modmed.com,ModMed
+workday,ms.wd5.External,morganstanley.com,Morgan Stanley
+workday,morningstar.wd5.morningstar,morningstar.com,Morningstar
+workday,motorolasolutions.wd5.Careers,motorolasolutions.com,Motorola Solutions
+workday,msd.wd5.SearchJobs,msd.com,MSD
+workday,nasdaq.wd1.Global_External_Site,nasdaq.com,Nasdaq
+workday,ncr.wd1.ext_apac,ncrvoyix.com,NCR Voyix
+workday,nextgen.wd5.nextgen_careers,nextgen.com,NextGen Healthcare
+workday,ntrs.wd1.northerntrust,northerntrust.com,Northern Trust
+workday,novartis.wd3.Novartis_Careers,novartis.com,Novartis
 workday,nvidia.wd5.NVIDIAExternalCareerSite,nvidia.com,NVIDIA
+workday,paloaltonetworks.wd5.panwexternalcareers,paloaltonetworks.com,Palo Alto Networks
+workday,paypal.wd1.jobs,paypal.com,PayPal
+workday,philips.wd3.jobs-and-careers,philips.com,Philips
+workday,priceline.wd1.Priceline,priceline.com,Priceline
+workday,pg.wd5.1000,pg.com,Procter & Gamble
+workday,proofpoint.wd5.proofpointcareers,proofpoint.com,Proofpoint
+workday,ptc.wd1.PTC,ptc.com,PTC
+workday,q2ebanking.wd5.Q2,q2.com,Q2
+workday,rackspace.wd1.External,rackspace.com,Rackspace Technology
+workday,relx.wd3.relx,relx.com,RELX
+workday,revantage.wd1.Revantage,revantage.com,Revantage
+workday,ringcentral.wd1.RingCentral_Careers,ringcentral.com,RingCentral
+workday,rockwellautomation.wd1.External_Rockwell_Automation,rockwellautomation.com,Rockwell Automation
+workday,spgi.wd5.SPGI_Careers,spglobal.com,S&P Global
+workday,sailpoint.wd1.SailPoint,sailpoint.com,SailPoint
+workday,salesforce.wd12.External_Career_Site,salesforce.com,Salesforce
+workday,sec.wd3.Samsung_Careers,samsung.com,Samsung
+workday,sanofi.wd3.SanofiCareers,sanofi.com,Sanofi
+workday,saxobank.wd3.CareeratSaxoBank,home.saxo,Saxo Bank
+workday,selinc.wd1.SEL,selinc.com,SEL
+workday,seic.wd1.SEI_Global_Services,seic.com,SEI
+workday,semtech.wd1.SemtechCareers,semtech.com,Semtech
+workday,servicetitan.wd1.ServiceTitan,servicetitan.com,ServiceTitan
+workday,sifive.wd1.sifivecareers,sifive.com,SiFive
+workday,silabs.wd1.SiliconlabsCareers,silabs.com,Silicon Labs
+workday,simcorp.wd3.SimCorp_Jobs,simcorp.com,SimCorp
+workday,solera.wd5.Global_Career_Site,solera.com,Solera
+workday,healthcare.wd1.Search,solventum.com,Solventum
+workday,soti.wd3.Careers,soti.net,SOTI
+workday,sprinklr.wd1.careers,sprinklr.com,Sprinklr
+workday,statestreet.wd1.Global,statestreet.com,State Street
+workday,stryker.wd1.StrykerCareers,stryker.com,Stryker
+workday,synechron.wd1.SynechronCareers,synechron.com,Synechron
+workday,target.wd5.targetcareers,target.com,Target
+workday,synnex.wd5.tdsynnexcareers,tdsynnex.com,TD SYNNEX
+workday,cigna.wd5.cignacareers,thecignagroup.com,The Cigna Group
+workday,thomsonreuters.wd5.External_Career_Site,thomsonreuters.com,Thomson Reuters
+workday,tiaa.wd1.Search,tiaa.org,TIAA
+workday,transunion.wd5.transunion,transunion.com,TransUnion
+workday,trellix.wd1.EnterpriseCareers,trellix.com,Trellix
+workday,trimble.wd1.TrimbleCareers,trimble.com,Trimble
+workday,tsys.wd1.TSYS,tsys.com,TSYS
+workday,vanguard.wd5.vanguard_external,vanguard.com,Vanguard
+workday,visa.wd5.Visa,visa.com,Visa
+workday,walmart.wd504.WalmartExternal,walmart.com,Walmart
+workday,wf.wd1.WellsFargoJobs,wellsfargo.com,Wells Fargo
+workday,wexinc.wd5.WEXInc,wexinc.com,WEX
+workday,wk.wd3.External,wolterskluwer.com,Wolters Kluwer
+workday,workday.wd5.Workday,workday.com,Workday
+workday,zebra.wd501.Zebra_careers,zebra.com,Zebra Technologies
+workday,zendesk.wd1.zendesk,zendesk.com,Zendesk
