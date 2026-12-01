@@ -52,6 +52,25 @@ class BoardDifferTest {
                 .extracting(SourceJob::externalId).containsExactly("1", "3");
     }
 
+    /** Issue #112: a baseline describes only the jobs it will announce that lack a description, newest first. */
+    @Test
+    void aBaselineDescribesItsRecentUndescribedJobsNewestFirst() {
+        java.time.Instant now = java.time.Instant.parse("2026-12-02T10:00:00Z");
+        var today = new SourceJob("t", "Today", "https://x/t", null, List.of(), now, null);
+        var yesterday = new SourceJob("y", "Yesterday", "https://x/y", null, List.of(), now.minus(java.time.Duration.ofDays(1)), null);
+        var old = new SourceJob("o", "Old", "https://x/o", null, List.of(), now.minus(java.time.Duration.ofDays(5)), null);
+        var undated = new SourceJob("u", "Undated", "https://x/u", null, List.of(), null, null);
+        var described = new SourceJob("d", "Described", "https://x/d", null, List.of(), now, "Build things.");
+
+        assertThat(BoardDiffer.recentWithoutDescription(List.of(old, yesterday, undated, described, today), now, 10))
+                .containsExactly(today, yesterday);
+        assertThat(BoardDiffer.recentWithoutDescription(List.of(yesterday, today), now, 1)).containsExactly(today);
+
+        var todayDescribed = today.withDetails("Ship Java services.", null);
+        assertThat(BoardDiffer.withDescriptions(List.of(old, today, yesterday), List.of(todayDescribed)))
+                .containsExactly(old, todayDescribed, yesterday);
+    }
+
     @Test
     void dedupeKeepsTheFirstOfRepeatedIds() {
         var first = new SourceJob("1", "First", "https://x/1", null, List.of(), null, null);

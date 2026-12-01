@@ -240,14 +240,24 @@ class PollerIT {
                 .willReturn(okJson("""
                         {"total": 21, "jobPostings": [], "facets": [{"facetParameter": "locationCountry",
                           "values": [{"descriptor": "India", "id": "in", "count": 21}]}]}""")));
-        List<String[]> old = IntStream.rangeClosed(1, 21).mapToObj(i -> new String[] {"R" + i, "Posted 10 Days Ago"})
-                .toList();
+        // R1 is new today; the rest are 10 days old.
+        List<String[]> old = IntStream.rangeClosed(1, 21)
+                .mapToObj(i -> new String[] {"R" + i, i == 1 ? "Posted Today" : "Posted 10 Days Ago"}).toList();
         stubWorkdayPage(api, 0, 21, old.subList(0, 20));
         stubWorkdayPage(api, 20, 0, old.subList(20, 21));
+        fakeBoards.stubFor(get(urlPathEqualTo(api + "/job/India-Bengaluru/Engineer-R1_R1")).willReturn(okJson("""
+                {"jobPostingInfo": {"title": "Engineer R1", "location": "India, Pune", "timeType": "Full time",
+                  "jobDescription": "<p>Ship Kotlin services.</p>"}}""")));
 
-        // The first check lists all of India: the baseline.
+        // The first check lists all of India: the baseline. Issue #112: R1, which it announces, is described.
         assertThat(checker.check(board).newPostings()).isEqualTo(21);
         assertThat(reload(board).etag()).startsWith("full:");
+        Posting announced = stored(board).get("R1");
+        assertThat(announced.baseline()).isTrue();
+        assertThat(announced.descriptionText()).contains("Ship Kotlin services.");
+        assertThat(announced.locationRaw()).isEqualTo("India, Pune");
+        assertThat(announced.eventPublishedAt()).isNotNull();
+        assertThat(stored(board).get("R2").descriptionText()).isNull();
 
         // Later that day the newest page starts with a new job, and R1 has dropped off it. Only that page is read.
         List<String[]> newest = new ArrayList<>();

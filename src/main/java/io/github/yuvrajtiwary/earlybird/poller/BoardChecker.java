@@ -54,6 +54,8 @@ public class BoardChecker {
     private static final Logger log = LoggerFactory.getLogger(BoardChecker.class);
 
     static final Duration REPOST_WINDOW = Duration.ofDays(30);
+    /** Recent jobs a baseline check describes, newest first (issue #112); the catch-up takes any others. */
+    static final int BASELINE_DESCRIBE_CAP = 50;
     private static final long PUBLISH_TIMEOUT_SECONDS = 15;
     private static final String PRODUCER = "poller";
 
@@ -148,6 +150,18 @@ public class BoardChecker {
                 // Nothing written yet, so next tick sees these jobs as new again and retries.
                 failed(board, boards.recordFailure(board.id(), now, "describing new jobs: " + e.getMessage()), e.getMessage());
                 return BoardCheckResult.failed(board, e.getMessage());
+            }
+        }
+        // A baseline announces its recent jobs, and tagging needs their descriptions. Lists that carry none
+        // (Workday, issue #112) get them for those jobs only; if that fails, the nightly catch-up covers them.
+        List<SourceJob> recent = baseline ? BoardDiffer.recentWithoutDescription(fresh, now, BASELINE_DESCRIBE_CAP)
+                : List.of();
+        if (!recent.isEmpty()) {
+            try {
+                fresh = BoardDiffer.withDescriptions(fresh, source.describe(board.token(), recent));
+            } catch (SourceException e) {
+                log.warn("Board {} ({} {}): couldn't describe {} recent baseline jobs ({}); the catch-up will",
+                        board.id(), board.source(), board.token(), recent.size(), e.getMessage());
             }
         }
         List<Posting> rows = toPostings(board, fresh, baseline, now);

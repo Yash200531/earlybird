@@ -74,6 +74,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   [#106](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/106)).
 
 ### Fixed
+- A new board's jobs from the last two days are tagged and matched straight away even when its list carries no
+  descriptions, as on Workday, instead of waiting for the nightly catch-up
+  ([#112](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/112)).
 - Cursor and Sagent India removed their job boards, so EarlyBird stops checking them. The admin notice for a board
   that keeps failing now says plainly which company's board went quiet and that alerts carry on
   ([#108](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/108)).
