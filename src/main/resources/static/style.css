@@ -554,32 +554,6 @@ code {
 .timeline li.next { color: var(--glow-soft); }
 .timeline time { width: 2.6rem; flex: none; color: var(--muted); font: .8rem/1.6 var(--mono); }
 
-/* ------------------------------------------------------------------------------------------ the logo cloud */
-
-/* Light silhouettes (scripts/logos/LogoCloud.java) drifting across the sky, faded out at both edges. */
-.logo-cloud { margin-top: 4.5rem; text-align: center; }
-.logo-cloud-label { color: var(--muted); font-size: .9rem; }
-.marquee {
-  display: flex;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-}
-.marquee-track {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 3.2rem;
-  margin: 0;
-  padding: .8rem 1.6rem;
-  list-style: none;
-  animation: marquee 80s linear infinite;
-}
-.marquee:hover .marquee-track { animation-play-state: paused; }
-.marquee-track img { display: block; width: auto; height: 34px; max-width: 140px; object-fit: contain;
-  opacity: .55; transition: opacity .25s; }
-.marquee-track img:hover { opacity: .95; }
-
 /* --------------------------------------------------------------------------------------------- sections */
 
 .section { padding-top: 6rem; }
@@ -1145,7 +1119,6 @@ td.value { color: var(--cloud); font-weight: 600; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(1.5px, -2px); } }
-@keyframes marquee { to { transform: translateX(-100%); } }
 @keyframes wave { 0%, 100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
 @keyframes pulse {
   0% { box-shadow: 0 0 0 0 rgba(242, 156, 176, .55); }

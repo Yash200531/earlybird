@@ -102,23 +102,6 @@
     </div>
   </section>
 
-  <!--
-    Companies whose boards are watched, a few of the hundreds: light silhouettes made by scripts/logos/LogoCloud.java.
-    Two copies of the list scroll as one, so the loop has no seam; the second is hidden from screen readers.
-  -->
-  <section class="logo-cloud" aria-labelledby="teams">
-    <p id="teams" class="logo-cloud-label">Fresh jobs from teams like these, and hundreds more</p>
-    <div class="marquee">
-      <ul class="marquee-track">
-        <li th:each="l : ${logos}"><img th:src="|/img/cloud/${l.key}.png?v=1|" th:alt="${l.value}"
-              decoding="async"></li>
-      </ul>
-      <ul class="marquee-track" aria-hidden="true">
-        <li th:each="l : ${logos}"><img th:src="|/img/cloud/${l.key}.png?v=1|" alt="" decoding="async"></li>
-      </ul>
-    </div>
-  </section>
-
   <section class="section wrap" aria-labelledby="now">
     <div class="numbers">
       <div class="number-cell">

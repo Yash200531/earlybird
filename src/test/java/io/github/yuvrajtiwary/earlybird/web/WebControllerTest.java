@@ -86,27 +86,4 @@ class WebControllerTest {
                         "value=\"kotlin\"", ">Clear</a>", "No open jobs match these filters", "src=\"/live.js",
                         "<option value=\"senior\">Senior</option>");
     }
-
-    /**
-     * Issue #98: every company in the home page's logo cloud is a board EarlyBird watches, and has the light
-     * silhouette the page shows (scripts/logos/LogoCloud.java).
-     */
-    @Test
-    void theLogoCloudShowsWatchedCompaniesWithTheirSilhouettes() throws Exception {
-        java.util.Set<String> watched = new java.util.HashSet<>();
-        for (String list : java.util.List.of("seed-boards.csv", "discovered-boards.csv")) {
-            try (var in = getClass().getResourceAsStream("/boards/" + list)) {
-                new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines()
-                        .filter(line -> !line.startsWith("#") && !line.startsWith("source,"))
-                        .map(line -> line.split(",", 4))
-                        .filter(fields -> fields.length == 4)
-                        .forEach(fields -> watched.add(fields[2]));
-            }
-        }
-        assertThat(WebController.LOGO_CLOUD).hasSizeGreaterThanOrEqualTo(12);
-        assertThat(WebController.LOGO_CLOUD.keySet()).allSatisfy(domain -> {
-            assertThat(watched).as("%s is a watched board", domain).contains(domain);
-            assertThat(getClass().getResource("/static/img/cloud/" + domain + ".png")).as(domain).isNotNull();
-        });
-    }
 }
