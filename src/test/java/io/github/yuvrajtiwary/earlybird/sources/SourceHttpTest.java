@@ -6,7 +6,10 @@ import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.notFound;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.serviceUnavailable;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
@@ -165,6 +168,30 @@ class SourceHttpTest {
         var in = new SourceHttp.LimitedInputStream(new ByteArrayInputStream(new byte[11]), 10);
 
         assertThatThrownBy(in::readAllBytes).isInstanceOf(SourceHttp.BodyTooLargeException.class);
+    }
+
+    /** Issue #110: Workday's list is a POST with a JSON body, with the GET's retries. */
+    @Test
+    void postsJsonAndRetriesAServerError() {
+        wm.stubFor(post(urlEqualTo("/search")).inScenario("post").whenScenarioStateIs(STARTED)
+                .willReturn(serviceUnavailable()).willSetStateTo("recovered"));
+        wm.stubFor(post(urlEqualTo("/search")).inScenario("post").whenScenarioStateIs("recovered")
+                .withHeader("Content-Type", containing("application/json"))
+                .withRequestBody(equalToJson("{\"offset\": 20}"))
+                .willReturn(okJson("{\"total\": 1}")));
+
+        String body = TestHttp.fast().post(uri("/search"), "{\"offset\": 20}", SourceHttpTest::asString);
+
+        assertThat(body).isEqualTo("{\"total\": 1}");
+        wm.verify(2, postRequestedFor(urlEqualTo("/search")).withHeader("Accept", containing("application/json")));
+    }
+
+    @Test
+    void aPostThatKeepsFailingThrows() {
+        wm.stubFor(post(urlEqualTo("/gone")).willReturn(notFound()));
+
+        assertThatThrownBy(() -> TestHttp.fast().post(uri("/gone"), "{}", SourceHttpTest::asString))
+                .isInstanceOfSatisfying(SourceException.class, e -> assertThat(e.kind()).isEqualTo(Kind.NOT_FOUND));
     }
 
     @Test
