@@ -83,12 +83,23 @@ public class BoardChecker {
         if (disabled) {
             log.warn("Board {} ({} {}) disabled after {} failed checks in a row", board.id(), board.source(),
                     board.token(), BoardRepository.DISABLE_AFTER_FAILURES);
-            admin.notifyOncePerDay("board-disabled:" + board.id(), "Board disabled after "
-                    + BoardRepository.DISABLE_AFTER_FAILURES + " failed checks in a row: <b>"
-                    + Html.escape(board.company()) + "</b> (" + board.source().name().toLowerCase(Locale.ROOT) + " "
-                    + Html.escape(board.token()) + "): <code>" + Html.escape(String.valueOf(error))
-                    + "</code>\nMaintenance re-enables it if it answers again.");
+            admin.notifyOncePerDay("board-disabled:" + board.id(), disabledNotice(board, error));
         }
+    }
+
+    /**
+     * Issue #108: says plainly that one company's board went quiet, not that EarlyBird failed. A 404 almost always
+     * means the company moved or closed its board, so the fix is to drop it from the seed list.
+     */
+    static String disabledNotice(Board board, String error) {
+        String why = String.valueOf(error);
+        return "<b>Stopped checking " + Html.escape(board.company()) + "'s job board</b>\n"
+                + "It answered with an error " + BoardRepository.DISABLE_AFTER_FAILURES + " times in a row: <code>"
+                + Html.escape(why) + "</code> (" + board.source().name().toLowerCase(Locale.ROOT) + " "
+                + Html.escape(board.token()) + ").\n"
+                + (why.startsWith("404") ? "A 404 usually means the company moved or closed the board. " : "")
+                + "Alerts and every other board carry on as usual. Maintenance retries this one every night and "
+                + "turns it back on if it answers with jobs.";
     }
 
     public BoardCheckResult check(Board board) {
