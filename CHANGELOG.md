@@ -15,6 +15,12 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 ## [Unreleased]
 
 ### Added
+- Workday is a fifth job source, and 150 MNCs and their India tech centres that post there are watched: NVIDIA,
+  Walmart, Salesforce, Cisco, Intel, Visa, Mastercard, PayPal, Adobe, Wells Fargo, Morgan Stanley and more, with
+  over 10,000 open India jobs between them. MNCs post most SDE1 and fresher roles in India, and the startup platforms
+  had few. Only India jobs are read, a regular check reads just the newest page, and one full list a day notices
+  closed jobs, so the hourly check budget holds
+  ([#110](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/110)).
 - Links to the website show a preview card, with the page's title, a description and the welcome image, when
   shared on WhatsApp, LinkedIn, X or Telegram ([#59](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/59)).
 - The home page, the footer and the README link to [Fledgling](https://github.com/yuvrajtiwary-bitmesraece/fledgling),
