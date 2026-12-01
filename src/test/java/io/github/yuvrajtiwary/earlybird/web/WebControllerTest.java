@@ -11,6 +11,17 @@ import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 /** Issue #26: optional build metadata is rendered without a separate Spring application context. */
 class WebControllerTest {
 
+    /** Renders the real templates without a Spring context. */
+    private static SpringTemplateEngine engine() {
+        var resolver = new ClassLoaderTemplateResolver();
+        resolver.setPrefix("templates/");
+        resolver.setSuffix(".html");
+        resolver.setTemplateMode("HTML");
+        var engine = new SpringTemplateEngine();
+        engine.setTemplateResolver(resolver);
+        return engine;
+    }
+
     private static final String SHA = "0123456789abcdef0123456789abcdef01234567";
 
     @Test
@@ -45,12 +56,7 @@ class WebControllerTest {
 
     @Test
     void commitWithoutVersionRendersWithoutVersionLabel() {
-        var resolver = new ClassLoaderTemplateResolver();
-        resolver.setPrefix("templates/");
-        resolver.setSuffix(".html");
-        resolver.setTemplateMode("HTML");
-        var engine = new SpringTemplateEngine();
-        engine.setTemplateResolver(resolver);
+        var engine = engine();
 
         var model = new ExtendedModelMap();
         WebController.addBuildMetadata(model, null, SHA);
@@ -66,12 +72,7 @@ class WebControllerTest {
     /** Issue #94: /live renders its filters (the template reads LiveFilter through SpEL) and an empty result. */
     @Test
     void liveRendersItsFiltersAndAnEmptyResult() {
-        var resolver = new ClassLoaderTemplateResolver();
-        resolver.setPrefix("templates/");
-        resolver.setSuffix(".html");
-        resolver.setTemplateMode("HTML");
-        var engine = new SpringTemplateEngine();
-        engine.setTemplateResolver(resolver);
+        var engine = engine();
         var context = new Context();
         context.setVariable("rows", java.util.List.of());
         context.setVariable("filter", LiveFilter.of("backend", "india", "fresher", "kotlin"));
@@ -85,5 +86,28 @@ class WebControllerTest {
                         "<option value=\"fresher\" selected=\"selected\">Fresher-friendly</option>",
                         "value=\"kotlin\"", ">Clear</a>", "No open jobs match these filters", "src=\"/live.js",
                         "<option value=\"senior\">Senior</option>");
+    }
+
+    /**
+     * Issue #106: the hero is one headline and three ways in, with Explore Fledgling under Browse live jobs. No
+     * announcement pill, shortcuts, "why it matched" pane or logo strip.
+     */
+    @Test
+    void theHomePageHeroIsCleanWithExploreFledglingUnderBrowseLiveJobs() {
+        var context = new Context();
+        context.setVariable("home", new PublicData.Home(763, 40, 12, "1.2 min", 3283));
+        context.setVariable("latest", java.util.List.of());
+        context.setVariable("telegramUrl", "https://t.me/EarlyBirdJobsBot");
+        context.setVariable("fledglingUrl", WebController.FLEDGLING);
+        context.setVariable("githubUrl", WebController.GITHUB);
+
+        String html = engine().process("index", context);
+
+        assertThat(html).contains("<a class=\"button ghost\" href=\"" + WebController.FLEDGLING + "\">",
+                        "Explore Fledgling")
+                .doesNotContain("Every alert now comes with", "Jump into the live feed",
+                        "Why it reached you", "teams like these", "/img/cloud/");
+        assertThat(html.indexOf("Explore Fledgling")).isGreaterThan(html.indexOf("Browse live jobs"))
+                .isLessThan(html.indexOf("class=\"assurances\""));
     }
 }

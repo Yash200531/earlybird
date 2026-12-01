@@ -224,6 +224,7 @@ code {
 }
 .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin: 2rem 0 0; }
 .cta-row.left { justify-content: flex-start; }
+.cta-row.next { margin-top: .75rem; }
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -310,31 +311,8 @@ code {
 .hero > :nth-child(4) { animation-delay: .18s; }
 .hero > :nth-child(5) { animation-delay: .24s; }
 .hero > :nth-child(6) { animation-delay: .3s; }
-.announce {
-  display: inline-flex;
-  align-items: center;
-  gap: .6rem;
-  padding: .3rem .8rem .3rem .3rem;
-  border-radius: 999px;
-  border: 1px solid var(--edge-strong);
-  background: rgba(16, 23, 46, .55);
-  color: var(--cloud);
-  font-size: .88rem;
-  text-decoration: none;
-  transition: border-color .2s, background .2s;
-}
-.announce:hover { color: var(--cloud); border-color: rgba(242, 156, 176, .5); background: rgba(242, 156, 176, .08); }
-.announce .badge {
-  padding: .08rem .55rem;
-  border-radius: 999px;
-  background: rgba(242, 156, 176, .18);
-  color: var(--glow-soft);
-  font-weight: 700;
-  font-size: .8rem;
-}
-.announce .icon { width: .95em; height: .95em; color: var(--muted); }
 .hero h1 {
-  margin: 1.6rem 0 1.4rem;
+  margin: 0 0 1.4rem;
   font-size: clamp(2.6rem, 6.6vw, 5.2rem);
   font-weight: 700;
   line-height: 1.02;
@@ -356,34 +334,6 @@ code {
 .assurances li { display: inline-flex; align-items: center; gap: .45rem; }
 .assurances .icon { color: var(--glow); }
 
-/* Shortcuts into /live with its filters set (issue #98). */
-.quick {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: .5rem;
-  max-width: 52rem;
-  margin-top: 2.4rem;
-}
-.quick-label { width: 100%; margin-bottom: .2rem; color: var(--muted); font-size: .85rem; }
-.quick a {
-  display: inline-flex;
-  align-items: center;
-  gap: .45rem;
-  padding: .45rem .95rem;
-  border-radius: 999px;
-  border: 1px solid var(--edge);
-  background: var(--glass);
-  color: var(--cloud);
-  font-size: .9rem;
-  text-decoration: none;
-  transition: border-color .2s, background .2s, transform .2s;
-}
-.quick a .icon { color: var(--glow); }
-.quick a:hover { color: var(--cloud); border-color: rgba(242, 156, 176, .45); background: var(--glass-hover);
-  transform: translateY(-1px); }
-
 /* --------------------------------------------------------------------------------------- the product window */
 
 .showcase { position: relative; margin-top: 4rem; }
@@ -399,11 +349,14 @@ code {
 }
 .window {
   position: relative;
+  max-width: 28rem;
+  margin: 0 auto;
   border-radius: 24px;
   padding: 6px;
   border: 1px solid var(--edge-strong);
   background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02));
   box-shadow: 0 60px 120px -50px rgba(3, 6, 18, .95);
+  animation: float 7s ease-in-out infinite;
 }
 .window-bar, .interview-bar {
   position: relative;
@@ -426,18 +379,10 @@ code {
   font: .78rem var(--mono);
 }
 .address .icon { width: .9em; height: .9em; }
-.window-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-  border-radius: 0 0 18px 18px;
-  overflow: hidden;
-  background: #121A33;
-}
-
-/* The left half: a Telegram chat in the night theme, tinted navy. */
+/* A Telegram chat in the night theme, tinted navy. */
 .chat-pane {
   padding: 1rem 1.4rem 1.5rem;
-  border-right: 1px solid var(--edge);
+  border-radius: 0 0 18px 18px;
   background:
     radial-gradient(circle at 20% 10%, rgba(242, 156, 176, .06), transparent 40%),
     radial-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px) 0 0 / 18px 18px,
@@ -458,7 +403,6 @@ code {
 .who small { color: var(--muted); }
 .bubble {
   position: relative;
-  max-width: 25rem;
   padding: .4rem .4rem .7rem;
   border-radius: 18px 18px 18px 6px;
   background: #222D50;
@@ -473,7 +417,6 @@ code {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .35rem;
-  max-width: 25rem;
   margin-top: .35rem;
 }
 .keyboard span {
@@ -485,36 +428,6 @@ code {
   font-weight: 600;
 }
 
-/* The right half: why the job matched, and what happens next. */
-.match-pane { padding: 1.4rem 1.6rem 1.6rem; }
-.pane-label {
-  margin: 0 0 1rem;
-  color: var(--muted);
-  font: .75rem var(--mono);
-  letter-spacing: .14em;
-  text-transform: uppercase;
-}
-.match-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.1rem; }
-.match-head small { display: block; color: var(--muted); font-size: .85rem; }
-.ring { width: 64px; height: 64px; flex: none; }
-.ring-track { fill: none; stroke: rgba(255, 255, 255, .1); stroke-width: 6; }
-.ring-fill { fill: none; stroke: var(--glow); stroke-width: 6; stroke-linecap: round; }
-.ring text { fill: var(--cloud); font-size: 15px; font-weight: 700; }
-.fit { list-style: none; margin: 0 0 1rem; padding: 0; }
-.fit li {
-  display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: .75rem;
-  padding: .55rem 0;
-  border-bottom: 1px solid rgba(255, 255, 255, .06);
-  font-size: .92rem;
-}
-.fit span { color: var(--muted); }
-.fit b { font-weight: 600; }
-.icon.ok { color: #8FD9B6; }
-.skill-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .55rem 0; }
-.skill-label { width: 6.5rem; color: var(--muted); font-size: .88rem; }
 .skill {
   padding: .12rem .6rem;
   border-radius: 999px;
@@ -523,37 +436,6 @@ code {
 }
 .skill.have { background: rgba(143, 217, 182, .12); color: #A8E3C7; }
 .skill.learn { border: 1px dashed rgba(242, 156, 176, .6); color: var(--glow-soft); }
-.timeline { list-style: none; margin: 1.2rem 0 0; padding: 0; }
-.timeline li {
-  position: relative;
-  display: flex;
-  gap: .9rem;
-  padding: 0 0 .7rem 1.3rem;
-  font-size: .9rem;
-}
-.timeline li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: .45rem;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--glow);
-}
-.timeline li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  left: 3.5px;
-  top: 1rem;
-  bottom: 0;
-  width: 1px;
-  background: rgba(242, 156, 176, .35);
-}
-.timeline li.next::before { background: transparent; border: 1.5px solid var(--glow); }
-.timeline li.next { color: var(--glow-soft); }
-.timeline time { width: 2.6rem; flex: none; color: var(--muted); font: .8rem/1.6 var(--mono); }
-
 /* --------------------------------------------------------------------------------------------- sections */
 
 .section { padding-top: 6rem; }
@@ -1060,9 +942,6 @@ td.value { color: var(--cloud); font-weight: 600; }
 /* ------------------------------------------------------------------------------------------- small screens */
 
 @media (max-width: 960px) {
-  .window-body { grid-template-columns: 1fr; }
-  .chat-pane { border-right: 0; border-bottom: 1px solid var(--edge); }
-  .bubble, .keyboard { margin-left: auto; margin-right: auto; }
   .numbers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .numbers .number-cell:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--edge); }
   .numbers .number-cell:nth-child(2) { border-left: 0; }
@@ -1083,18 +962,12 @@ td.value { color: var(--cloud); font-weight: 600; }
     mask-image: linear-gradient(90deg, #000 88%, transparent); }
   .nav-links a { padding: .3rem .55rem; font-size: .88rem; }
   .hero { padding-top: 3rem; }
-  .announce { font-size: .82rem; text-align: left; }
   .lead { font-size: 1.05rem; }
   .cta-row { flex-direction: column; align-items: stretch; width: 100%; }
   .cta-row.left { align-items: stretch; }
-  .quick { gap: .4rem; }
-  .quick a { font-size: .86rem; padding: .4rem .8rem; }
   .showcase { margin-top: 3rem; }
   .window, .interview { padding: 4px; border-radius: 20px; }
   .chat-pane { padding: 1rem .9rem 1.2rem; }
-  .match-pane { padding: 1.2rem 1.1rem 1.3rem; }
-  .fit li { grid-template-columns: 5.6rem minmax(0, 1fr) auto; }
-  .skill-label { width: 100%; }
   .numbers { grid-template-columns: 1fr; }
   .number-cell + .number-cell { border-left: 0; border-top: 1px solid var(--edge); }
   .numbers .number-cell:first-child { border-bottom: 0; }
@@ -1118,6 +991,7 @@ td.value { color: var(--cloud); font-weight: 600; }
 /* ------------------------------------------------------------------------------------------------- motion */
 
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @keyframes drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(1.5px, -2px); } }
 @keyframes wave { 0%, 100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
 @keyframes pulse {
