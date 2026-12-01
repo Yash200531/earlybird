@@ -152,12 +152,15 @@ public class BoardChecker {
         }
         List<Posting> rows = toPostings(board, fresh, baseline, now);
 
-        // 4. One transaction: insert new, refresh seen, count misses / close, update the board.
+        // 4. One transaction: insert new, refresh seen, count misses / close, update the board. A partial list
+        //    (Workday's newest jobs, issue #110) says nothing about the jobs it left out, so it closes none.
         record Applied(List<Posting> inserted, List<UUID> closed) {}
         Applied applied = transaction.execute(status -> {
             List<Posting> inserted = postings.insertAll(rows);
             postings.markSeen(board.id(), knownIds, now);
-            List<UUID> closed = postings.markMissing(board.id(), currentIds, now, BoardDiffer.CLOSE_AFTER_MISSES);
+            List<UUID> closed = listed.complete()
+                    ? postings.markMissing(board.id(), currentIds, now, BoardDiffer.CLOSE_AFTER_MISSES)
+                    : List.of();
             boards.recordSuccess(board.id(), now, jobs.size(), listed.etag());
             return new Applied(inserted, closed);
         });
