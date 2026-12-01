@@ -68,6 +68,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   [#106](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/106)).
 
 ### Fixed
+- Cursor and Sagent India removed their job boards, so EarlyBird stops checking them. The admin notice for a board
+  that keeps failing now says plainly which company's board went quiet and that alerts carry on
+  ([#108](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/108)).
 - The board validation CSV quotes company names and messages containing commas, quotes or line breaks
   ([#70](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/70)).
 - On phones, the right half of the home page's **Browse live jobs** button couldn't be tapped: the picture's glow
