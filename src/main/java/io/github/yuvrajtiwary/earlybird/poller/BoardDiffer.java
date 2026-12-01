@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -61,6 +62,25 @@ public final class BoardDiffer {
     /** Jobs whose id this board has never had. */
     public static List<SourceJob> newJobs(List<SourceJob> current, Set<String> knownIds) {
         return current.stream().filter(j -> !knownIds.contains(j.externalId())).toList();
+    }
+
+    /**
+     * The baseline jobs that will be announced ({@link #shouldPublish}) but came without a description, newest first,
+     * at most {@code cap} (issue #112). Workday lists carry no descriptions.
+     */
+    public static List<SourceJob> recentWithoutDescription(List<SourceJob> fresh, Instant now, int cap) {
+        return fresh.stream()
+                .filter(j -> j.description() == null && shouldPublish(true, false, j.publishedAt(), now))
+                .sorted(java.util.Comparator.comparing(SourceJob::publishedAt).reversed())
+                .limit(cap)
+                .toList();
+    }
+
+    /** {@code jobs}, with each one {@code described} lists replaced by that version; the rest unchanged. */
+    public static List<SourceJob> withDescriptions(List<SourceJob> jobs, List<SourceJob> described) {
+        Map<String, SourceJob> byId = new java.util.HashMap<>();
+        described.forEach(j -> byId.putIfAbsent(j.externalId(), j));
+        return jobs.stream().map(j -> byId.getOrDefault(j.externalId(), j)).toList();
     }
 
     /**
