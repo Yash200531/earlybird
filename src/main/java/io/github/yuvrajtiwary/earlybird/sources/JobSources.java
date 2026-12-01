@@ -2,6 +2,7 @@ package io.github.yuvrajtiwary.earlybird.sources;
 
 import io.github.yuvrajtiwary.earlybird.persistence.Source;
 import java.net.URI;
+import java.time.Clock;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -21,14 +22,25 @@ public final class JobSources {
         }
     }
 
-    /** @param keka a URL template with a {@code {tenant}} placeholder, see {@link KekaSource#DEFAULT_BASE_URL} */
+    /**
+     * @param keka    a URL template with a {@code {tenant}} placeholder, see {@link KekaSource#DEFAULT_BASE_URL}
+     * @param workday a URL template with a {@code {host}} placeholder, see {@link WorkdaySource#DEFAULT_BASE_URL}
+     */
     public static JobSources create(SourceHttp http, ObjectMapper mapper, URI greenhouse, URI lever, URI ashby,
-            String keka) {
+            String keka, String workday, Clock clock) {
         return new JobSources(List.of(
                 new GreenhouseSource(http, mapper, greenhouse),
                 new LeverSource(http, mapper, lever),
                 new AshbySource(http, mapper, ashby),
-                new KekaSource(http, mapper, keka)));
+                new KekaSource(http, mapper, keka),
+                new WorkdaySource(http, mapper, workday, clock)));
+    }
+
+    /** Every platform at its real address, for the command-line tools. */
+    public static JobSources live(SourceHttp http, ObjectMapper mapper) {
+        return create(http, mapper, URI.create(GreenhouseSource.DEFAULT_BASE_URL), URI.create(LeverSource.DEFAULT_BASE_URL),
+                URI.create(AshbySource.DEFAULT_BASE_URL), KekaSource.DEFAULT_BASE_URL, WorkdaySource.DEFAULT_BASE_URL,
+                Clock.systemUTC());
     }
 
     public JobSource get(Source source) {

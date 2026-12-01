@@ -1,4 +1,4 @@
-# EarlyBird seed boards: companies that hire in India or remotely, on Greenhouse, Lever, Ashby or Keka.
+# EarlyBird seed boards: companies that hire in India or remotely, on Greenhouse, Lever, Ashby, Keka or Workday.
 # Loaded at startup (insert-if-absent). Check with: java -jar app.jar --validate-boards
 source,token,domain,company
 ashby,1password,1password.com,1Password
@@ -483,3 +483,7 @@ lever,valgenesis,valgenesis.com,ValGenesis
 lever,veeva,veeva.com,Veeva Systems
 lever,vendavo,vendavo.com,Vendavo
 lever,wmg,wmg.com,Warner Music Group
+
+# Issue #110: MNCs and their India tech centres on Workday, found in the Common Crawl index and among well-known
+# names; each listed India jobs on 2026-12-02, with at least 3 software or data roles among its 20 newest.
+workday,nvidia.wd5.NVIDIAExternalCareerSite,nvidia.com,NVIDIA
