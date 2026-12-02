@@ -239,6 +239,7 @@ final class Texts {
             case NO_TEXT -> "I couldn't find any text in that PDF; it may be a scanned image. Please send a PDF "
                     + "exported from Word or Google Docs.";
             case TOO_SLOW -> "That PDF took too long to read. Please try a smaller file.";
+            case READER_BUSY -> resumeBusy();
             case AI_BUSY -> "The AI service I use is busy right now. Please send the file again in a few minutes.";
             case AI_BUDGET_USED_UP -> "I've reached today's limit for reading resumes. Please try again in a few hours.";
         };
