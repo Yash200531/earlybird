@@ -1,0 +1,39 @@
+{
+ "items": [
+  {
+   "TotalJobsCount": 2987,
+   "requisitionList": [
+    {
+     "Id": "352359",
+     "Title": "Senior Network Services Engineer, US Citizenship required",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "United States",
+     "PrimaryLocationCountry": "US",
+     "secondaryLocations": []
+    }
+   ],
+   "locationsFacet": [
+    {
+     "Id": 300000000149325,
+     "Name": "United States",
+     "TotalCount": 2143
+    },
+    {
+     "Id": 300000000106947,
+     "Name": "India",
+     "TotalCount": 451
+    },
+    {
+     "Id": 300001842984480,
+     "Name": "KARNATAKA, India",
+     "TotalCount": 356
+    },
+    {
+     "Id": 300001842985425,
+     "Name": "BENGALURU, KARNATAKA, India",
+     "TotalCount": 355
+    }
+   ]
+  }
+ ]
+}

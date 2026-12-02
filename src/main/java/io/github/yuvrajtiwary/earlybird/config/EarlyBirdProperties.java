@@ -169,6 +169,8 @@ public record EarlyBirdProperties(
             @DefaultValue("https://{host}.myworkdayjobs.com") String workdayBaseUrl,
             /** A template: {host} is each Eightfold career site's host, e.g. apply.careers.microsoft.com (issue #118). */
             @DefaultValue("https://{host}") String eightfoldBaseUrl,
+            /** A template: {host} is each Oracle Recruiting Cloud host, e.g. eeho.fa.us2.oraclecloud.com (#150). */
+            @DefaultValue("https://{host}") String oracleBaseUrl,
             @DefaultValue("classpath:boards/seed-boards.csv") String seedFile,
             /** Boards found by board discovery (issue #28), loaded like the seed list. Empty skips it. */
             @DefaultValue("classpath:boards/discovered-boards.csv") String discoveredFile) {}
@@ -350,6 +352,11 @@ public record EarlyBirdProperties(
             if (eightfold == null || !eightfold.contains("{host}") || !eightfold.matches("https?://.+")) {
                 p.add("earlybird.sources.eightfold-base-url must be an http(s) URL template containing {host}, got "
                         + eightfold);
+            }
+            String oracle = sources.oracleBaseUrl();
+            if (oracle == null || !oracle.contains("{host}") || !oracle.matches("https?://.+")) {
+                p.add("earlybird.sources.oracle-base-url must be an http(s) URL template containing {host}, got "
+                        + oracle);
             }
         }
         return p;
