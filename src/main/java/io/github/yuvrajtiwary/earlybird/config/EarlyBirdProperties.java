@@ -167,6 +167,8 @@ public record EarlyBirdProperties(
             @DefaultValue("https://{tenant}.keka.com") String kekaBaseUrl,
             /** A template: {host} is each site's {tenant}.{wdN}, e.g. nvidia.wd5 (issue #110). */
             @DefaultValue("https://{host}.myworkdayjobs.com") String workdayBaseUrl,
+            /** A template: {host} is each Eightfold career site's host, e.g. apply.careers.microsoft.com (issue #118). */
+            @DefaultValue("https://{host}") String eightfoldBaseUrl,
             @DefaultValue("classpath:boards/seed-boards.csv") String seedFile,
             /** Boards found by board discovery (issue #28), loaded like the seed list. Empty skips it. */
             @DefaultValue("classpath:boards/discovered-boards.csv") String discoveredFile) {}
@@ -343,6 +345,11 @@ public record EarlyBirdProperties(
             if (workday == null || !workday.contains("{host}") || !workday.matches("https?://.+")) {
                 p.add("earlybird.sources.workday-base-url must be an http(s) URL template containing {host}, got "
                         + workday);
+            }
+            String eightfold = sources.eightfoldBaseUrl();
+            if (eightfold == null || !eightfold.contains("{host}") || !eightfold.matches("https?://.+")) {
+                p.add("earlybird.sources.eightfold-base-url must be an http(s) URL template containing {host}, got "
+                        + eightfold);
             }
         }
         return p;

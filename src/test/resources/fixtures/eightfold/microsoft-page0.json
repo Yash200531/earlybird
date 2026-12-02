@@ -1,0 +1,187 @@
+{
+  "status": 200,
+  "error": {
+    "message": "",
+    "body": ""
+  },
+  "data": {
+    "positions": [
+      {
+        "id": 1970393557045291,
+        "displayJobId": "200063310",
+        "name": "Senior Software Engineer",
+        "locations": [
+          "India, Karnataka, Bangalore"
+        ],
+        "standardizedLocations": [
+          "Bengaluru, KA, IN"
+        ],
+        "postedTs": 1796140763,
+        "department": "Software Engineering",
+        "creationTs": 1792689245,
+        "workLocationOption": "onsite",
+        "positionUrl": "/careers/job/1970393557045291"
+      },
+      {
+        "id": 1970393557108813,
+        "displayJobId": "200069188",
+        "name": "Software Engineering",
+        "locations": [
+          "India, Multiple Locations, Multiple Locations",
+          "India, Telangana, Hyderabad",
+          "India, Karnataka, Bangalore"
+        ],
+        "standardizedLocations": [
+          "IN",
+          "Hyderabad, TS, IN",
+          "Bengaluru, KA, IN"
+        ],
+        "postedTs": 1796136474,
+        "department": "Software Engineering",
+        "creationTs": 1796053127,
+        "workLocationOption": "onsite",
+        "positionUrl": "/careers/job/1970393557108813"
+      },
+      {
+        "id": 1970393557099764,
+        "displayJobId": "200068937",
+        "name": "Principal Applied Scientist - Applied ML/ NLP",
+        "locations": [
+          "India, Telangana, Hyderabad"
+        ],
+        "standardizedLocations": [
+          "Hyderabad, TS, IN"
+        ],
+        "postedTs": 1796134394,
+        "department": "Applied Sciences",
+        "creationTs": 1795654967,
+        "workLocationOption": "onsite",
+        "positionUrl": "/careers/job/1970393557099764"
+      },
+      {
+        "id": 1970393557079314,
+        "displayJobId": "200068670",
+        "name": "Senior Software Engineer  - Agentic AI",
+        "locations": [
+          "India, Telangana, Hyderabad"
+        ],
+        "standardizedLocations": [
+          "Hyderabad, TS, IN"
+        ],
+        "postedTs": 1796134088,
+        "department": "Software Engineering",
+        "creationTs": 1795541523,
+        "workLocationOption": "onsite",
+        "positionUrl": "/careers/job/1970393557079314"
+      },
+      {
+        "id": 1970393556943705,
+        "displayJobId": "200045198",
+        "name": "Consultant",
+        "locations": [
+          "India, Telangana, Hyderabad"
+        ],
+        "standardizedLocations": [
+          "Hyderabad, TS, IN"
+        ],
+        "postedTs": 1796129334,
+        "department": "Technology Consulting",
+        "creationTs": 1784833518,
+        "workLocationOption": "onsite",
+        "positionUrl": "/careers/job/1970393556943705"
+      },
+      {
+        "id": 1970393557111076,
+        "displayJobId": "200069415",
+        "name": "Principal Product Manager",
+        "locations": [
+          "India, Karnataka, Bangalore"
+        ],
+        "standardizedLocations": [
+          "Bengaluru, KA, IN"
+        ],
+        "postedTs": 1796127557,
+        "department": "Product Management",
+        "creationTs": 1796125357,
+        "workLocationOption": "onsite",
+        "positionUrl": "/careers/job/1970393557111076"
+      },
+      {
+        "id": 1970393557074684,
+        "displayJobId": "200067658",
+        "name": "Logistics Technician",
+        "locations": [
+          "India, Tamil Nadu, Chennai"
+        ],
+        "standardizedLocations": [
+          "Chennai, TN, IN"
+        ],
+        "postedTs": 1796121724,
+        "department": "Logistics Technician",
+        "creationTs": 1794875592,
+        "workLocationOption": "onsite",
+        "positionUrl": "/careers/job/1970393557074684"
+      },
+      {
+        "id": 1970393557109917,
+        "displayJobId": "200069390",
+        "name": "Verification Engineer II",
+        "locations": [
+          "India, Karnataka, Bangalore",
+          "India, Telangana, Hyderabad"
+        ],
+        "standardizedLocations": [
+          "Bengaluru, KA, IN",
+          "Hyderabad, TS, IN"
+        ],
+        "postedTs": 1796117720,
+        "department": "Silicon Engineering",
+        "creationTs": 1796091029,
+        "workLocationOption": "onsite",
+        "positionUrl": "/careers/job/1970393557109917"
+      },
+      {
+        "id": 1970393557078645,
+        "displayJobId": "200068574",
+        "name": "Cloud Solution Architecture",
+        "locations": [
+          "India, Karnataka, Bangalore"
+        ],
+        "standardizedLocations": [
+          "Bengaluru, KA, IN"
+        ],
+        "postedTs": 1796114326,
+        "department": "Cloud Solution Architecture",
+        "creationTs": 1795480112,
+        "workLocationOption": "onsite",
+        "positionUrl": "/careers/job/1970393557078645"
+      },
+      {
+        "id": 1970393557079034,
+        "displayJobId": "200068611",
+        "name": "Senior Data Scientist",
+        "locations": [
+          "India, Karnataka, Bangalore"
+        ],
+        "standardizedLocations": [
+          "Bengaluru, KA, IN"
+        ],
+        "postedTs": 1796110707,
+        "department": "Data Science",
+        "creationTs": 1795500944,
+        "workLocationOption": "onsite",
+        "positionUrl": "/careers/job/1970393557079034"
+      }
+    ],
+    "count": 12,
+    "sortBy": "timestamp",
+    "appliedFilters": {
+      "includeRemote": [
+        "1"
+      ],
+      "includeRelocation": [
+        "0"
+      ]
+    }
+  }
+}
