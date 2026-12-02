@@ -28,6 +28,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
  *       count toward the budget below, so pretending to be it gains nothing over using many addresses.
  *   <li><b>For everyone together:</b> budgets sized to the bandwidth, about 20,000 page views and 500 images a day
  *       with bursts on top. Past them: 503, and the admin hears once a day.
+ *   <li><b>Bytes</b> (issue #143): requests vary twentyfold in size (a 3 KB tile, a 70 KB card, an uncompressed
+ *       /live), so the {@link OutboundBudget} also caps what the web layer actually sends in a day. Past it: 503 until
+ *       00:00 UTC, and the admin hears once.
  *   <li><b>Never limited:</b> Telegram's webhook (secret-checked), {@code /internal/*} (QStash-signed) and
  *       {@code /actuator/*} (Render's health checks; the metrics need a token).
  * </ul>
@@ -53,6 +56,7 @@ class TrafficLimits extends OncePerRequestFilter {
     private final Bucket images;
     private final Supplier<AdminAlerts> admin;
     private final Supplier<MeterRegistry> meters;
+    private final Supplier<OutboundBudget> outbound;
     private final LongSupplier nanoTime;
 
     /**
@@ -60,9 +64,11 @@ class TrafficLimits extends OncePerRequestFilter {
      * while the web server starts, and taking them now would bind the application's settings before tests (and
      * anything else registered later) have added their values.
      */
-    TrafficLimits(Supplier<AdminAlerts> admin, Supplier<MeterRegistry> meters, LongSupplier nanoTime) {
+    TrafficLimits(Supplier<AdminAlerts> admin, Supplier<MeterRegistry> meters, Supplier<OutboundBudget> outbound,
+            LongSupplier nanoTime) {
         this.admin = admin;
         this.meters = meters;
+        this.outbound = outbound;
         this.nanoTime = nanoTime;
         long now = nanoTime.getAsLong();
         this.pages = new Bucket(PAGES_FOR_EVERYONE, now);
@@ -89,6 +95,13 @@ class TrafficLimits extends OncePerRequestFilter {
                 refuse(response, 429, wait, kind, "address", "Too many requests from your address. Please slow down.");
                 return;
             }
+        }
+        if (outbound.get().spent()) {
+            refuse(response, 503, 600, kind, "bytes", "EarlyBird is very busy right now. Please try again later.");
+            admin.get().notifyOncePerDay("traffic-bytes", "<b>Website traffic budget reached</b>\nThe website sent its "
+                    + OutboundBudget.DAILY_BYTES / (1024 * 1024) + " MB for today, so pages and images are refused with "
+                    + "503 until 00:00 UTC. It keeps the service within Render's 5 GB a month.");
+            return;
         }
         Bucket everyone = kind == Kind.IMAGE ? images : pages;
         double budgetWait = everyone.take(now);
