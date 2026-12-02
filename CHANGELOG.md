@@ -15,6 +15,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 ## [Unreleased]
 
 ### Added
+- The website has its own icon: the pink sun with the bird crossing it, in the browser tab and on a phone's home
+  screen. Before, the tab showed Netlify's logo on earlybirdjobs.netlify.app and a blank page elsewhere
+  ([#60](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/60)).
 - Microsoft's India jobs: its careers site runs on Eightfold, which is now a sixth job source. Microsoft had 189
   open India jobs on 2026-12-02 and posts about a dozen a day, many of them SDE roles. Like Workday, a regular check
   reads only the newest jobs and one full list a day notices closed ones
