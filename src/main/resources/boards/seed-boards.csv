@@ -639,3 +639,18 @@ workday,zebra.wd501.Zebra_careers,zebra.com,Zebra Technologies
 workday,zendesk.wd1.zendesk,zendesk.com,Zendesk
 # Issue #118: Microsoft's careers site runs on Eightfold; 189 open India jobs on 2026-12-02.
 eightfold,apply.careers.microsoft.com,microsoft.com,Microsoft
+# Issue #135: employers that post SDE 1 and fresher roles in India. Eightfold sites whose robots.txt allows /api/pcsx
+# (India jobs on 2026-12-02: Qualcomm 494, Vodafone 326, Lam Research 121, Ericsson 101), and Indian tech startups
+# on Keka, two of them with an open SDE 1 role.
+eightfold,careers.qualcomm.com,qualcomm.com,Qualcomm
+eightfold,vodafone.eightfold.ai,vodafone.com,Vodafone
+eightfold,careers.lamresearch.com,lamresearch.com,Lam Research
+eightfold,jobs.ericsson.com,ericsson.com,Ericsson
+keka,chalo,chalo.com,Chalo
+keka,truemeds,truemeds.in,Truemeds
+keka,kukufm,kukufm.com,Kuku FM
+keka,teachmint,teachmint.com,Teachmint
+keka,workindia,workindia.in,WorkIndia
+keka,gameberry,gameberrylabs.com,Gameberry Labs
+keka,niyo,goniyo.com,Niyo
+keka,adda247,adda247.com,Adda247
