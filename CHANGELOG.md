@@ -101,6 +101,11 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 - The website can't be used to break the free tier or slow the job checks: it sends at most 40 MB a day,
   counted as Tomcat writes it, runs at most two database queries at once, and every endpoint refuses request
   bodies over 1 MB ([#143](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/143)).
+- Guards against abuse of shared resources: the in-memory rate limiter forgets buckets once they're full again, so
+  a flood of throwaway Telegram accounts can't grow memory forever; Redis stops at 15,000 commands a day and
+  falls back until the next, within Upstash's free month; and a PDF stuck parsing is abandoned after 20 seconds
+  instead of holding up everyone's resumes
+  ([#141](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/141)).
 - Alerts and the website now use the same experience text: a job asking for exactly 2 years shows as "2 yrs"
   instead of "2–2 yrs" in Telegram and "2+ yrs" on `/live`, and a maximum alone shows as "up to N yrs" in both
   ([#83](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/83)).

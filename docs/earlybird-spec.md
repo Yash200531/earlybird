@@ -182,7 +182,7 @@ Retention, run in maintenance: null out descriptions once tagged; delete posting
 | `gemini:calls:{yyyymmdd}` | `INCR` + `EXPIRE` 2 days | Daily Gemini budget |
 | `hiring:{isoYear}-W{week}` | `ZINCRBY` / `ZREVRANGE` + `EXPIRE` 21 days | "Companies hiring freshers this week" |
 
-- Budget: about 6,000 commands/day (~180K/month) at this scale. Count commands with a Micrometer counter.
+- Budget: about 6,000 commands/day (~180K/month) at this scale. Count commands with a Micrometer counter. *Changed on 2026-12-02 (issue #141): the guard also stops at 15,000 commands a UTC day (15,000 × 31 fits Upstash's 500K a month) and skips Redis until the next day; every caller already falls back (in-memory limiter, Postgres lock and Gemini counter).*
 - If Redis is unreachable: use an in-memory lock and rate limiter (safe, because there's one instance), skip the ranking, and log a warning.
 - Never use Redis to de-duplicate postings. That would blow the command budget; Postgres unique constraints do it instead.
 
