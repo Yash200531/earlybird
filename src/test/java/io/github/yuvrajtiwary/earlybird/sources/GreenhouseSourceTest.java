@@ -147,4 +147,28 @@ class GreenhouseSourceTest {
                 .isInstanceOfSatisfying(SourceException.class,
                         e -> assertThat(e.kind()).isEqualTo(SourceException.Kind.NOT_FOUND));
     }
+
+    /** Issue #149: a location that only says how people work borrows the place from the posting's location field. */
+    @Test
+    void aWorkModeLocationTakesItsPlaceFromThePostingLocationField() {
+        var cloudflare = TestHttp.MAPPER.readTree("""
+                {"location": {"name": "In-Office"}, "metadata": [
+                  {"name": "Cost Center", "value": "5150 - Field Sales"},
+                  {"name": "Job Posting Location", "value": ["Bengaluru, India"]}]}""");
+        assertThat(GreenhouseSource.place(cloudflare)).isEqualTo("Bengaluru, India (In-Office)");
+
+        var twoPlaces = TestHttp.MAPPER.readTree("""
+                {"location": {"name": "Distributed; Hybrid"}, "metadata": [
+                  {"name": "Job Posting Location", "value": ["Bengaluru, India", "Singapore"]}]}""");
+        assertThat(GreenhouseSource.place(twoPlaces)).isEqualTo("Bengaluru, India / Singapore (Distributed; Hybrid)");
+
+        var aRealPlace = TestHttp.MAPPER.readTree("""
+                {"location": {"name": "Hybrid - Pune"}, "metadata": [
+                  {"name": "Job Posting Location", "value": ["Bengaluru, India"]}]}""");
+        assertThat(GreenhouseSource.place(aRealPlace)).as("a place is kept as it is").isEqualTo("Hybrid - Pune");
+
+        var nothingElse = TestHttp.MAPPER.readTree("""
+                {"location": {"name": "Remote"}, "metadata": null}""");
+        assertThat(GreenhouseSource.place(nothingElse)).isEqualTo("Remote");
+    }
 }

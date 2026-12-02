@@ -113,6 +113,38 @@ public final class GreenhouseSource implements JobSource {
         }
     }
 
+    /** A location that only says how people work, e.g. Cloudflare's "Hybrid", "In-Office" or "Distributed; Hybrid". */
+    private static final java.util.regex.Pattern WORK_MODE_ONLY = java.util.regex.Pattern.compile(
+            "(?i)\\s*(hybrid|in[- ]office|on[- ]?site|distributed|remote)(\\s*[;,/]\\s*"
+                    + "(hybrid|in[- ]office|on[- ]?site|distributed|remote))*\\s*");
+
+    /**
+     * The job's place. Some boards put only the way of working in {@code location} and the place in a custom field
+     * (issue #149): Cloudflare's 26 Bengaluru jobs say "In-Office", with "Bengaluru, India" under "Job Posting
+     * Location". Then the custom field's places come first, and the way of working after them in brackets.
+     */
+    static String place(JsonNode job) {
+        String location = text(job.path("location"), "name");
+        if (location == null || !WORK_MODE_ONLY.matcher(location).matches()) {
+            return location;
+        }
+        List<String> places = new ArrayList<>();
+        for (JsonNode field : job.path("metadata")) {
+            String name = text(field, "name");
+            if (name == null || !name.toLowerCase(java.util.Locale.ROOT).contains("location")) {
+                continue;
+            }
+            JsonNode value = field.path("value");
+            for (JsonNode v : value.isArray() ? value : List.of(value)) {
+                String s = v.isString() ? v.asString().strip() : null;
+                if (s != null && !s.isEmpty() && !places.contains(s)) {
+                    places.add(s);
+                }
+            }
+        }
+        return places.isEmpty() ? location : String.join(" / ", places) + " (" + location.strip() + ")";
+    }
+
     private static void addIfValid(List<SourceJob> jobs, JsonNode job) {
         String id = text(job, "id");
         String url = text(job, "absolute_url");
@@ -124,7 +156,7 @@ public final class GreenhouseSource implements JobSource {
                 id,
                 text(job, "title"),
                 url,
-                text(job.path("location"), "name"),
+                place(job),
                 names(job, "departments"),
                 instant(text(job, "first_published")),
                 content == null ? null : HtmlText.fromEscapedHtml(content, BOILERPLATE)));
