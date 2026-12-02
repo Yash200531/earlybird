@@ -53,3 +53,21 @@ java -Djava.awt.headless=true scripts/cards/OnboardingCards.java src/main/resour
 
 The description only shows in an empty chat. To see it on a bot you've already used, delete the chat and open the
 bot again.
+
+## The website's icons
+
+The browser tab and phone home-screen icons (issue #60), from the same logo. `--icons=` writes them straight into the
+app's static files:
+
+```bash
+java -Djava.awt.headless=true scripts/cards/OnboardingCards.java src/main/resources/static/cards --icons=src/main/resources/static
+```
+
+| File | What's in it |
+|---|---|
+| `favicon.ico` | 16, 32 and 48 px PNGs: the pink sun with the navy bird crossing it, on a rounded navy tile. The peaks are left out, since at 16 px they'd be a smudge, and the 16 px bird is drawn wider so its wings stay visible. |
+| `apple-touch-icon.png` | 180 px: the full mark on the night sky. Phones round the corners themselves. |
+
+Both together are about 7 KB. They sit at the fixed addresses browsers ask for, so they can't carry `?v=`, and the
+app caches them for a week. Before this, `/favicon.ico` answered 404, and the Netlify proxy showed Netlify's own icon
+in the tab.

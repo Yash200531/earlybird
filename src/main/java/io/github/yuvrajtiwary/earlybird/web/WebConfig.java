@@ -54,7 +54,8 @@ class WebConfig {
 
     /**
      * Card, logo and website picture ({@code /img/}, issue #98) URLs carry {@code ?v=}, and a changed picture gets a
-     * new version, so browsers and edges may keep them for a year; the stylesheet for a day (issue #56).
+     * new version, so browsers and edges may keep them for a year; the stylesheet for a day (issue #56). The site's
+     * icons (issue #60) sit at the fixed addresses browsers and phones ask for, so they can't be versioned: a week.
      */
     @Bean
     org.springframework.web.servlet.config.annotation.WebMvcConfigurer staticCaching() {
@@ -72,6 +73,10 @@ class WebConfig {
                         .setCacheControl(year);
                 registry.addResourceHandler("/style.css").addResourceLocations("classpath:/static/")
                         .setCacheControl(org.springframework.http.CacheControl.maxAge(java.time.Duration.ofDays(1))
+                                .cachePublic());
+                registry.addResourceHandler("/favicon.ico", "/apple-touch-icon.png")
+                        .addResourceLocations("classpath:/static/")
+                        .setCacheControl(org.springframework.http.CacheControl.maxAge(java.time.Duration.ofDays(7))
                                 .cachePublic());
             }
         };

@@ -295,6 +295,23 @@ class WebIT {
                 .contains("max-age=31536000", "immutable");
     }
 
+    /**
+     * Issue #60: the site has its own icons. Without one, /favicon.ico was a 404, and the Netlify proxy filled the
+     * tab with Netlify's logo instead.
+     */
+    @Test
+    void theSiteHasItsOwnIcons() throws Exception {
+        for (String icon : List.of("/favicon.ico", "/apple-touch-icon.png")) {
+            HttpResponse<String> response = get(icon);
+            assertThat(response.statusCode()).as(icon).isEqualTo(200);
+            assertThat(response.headers().firstValue("Content-Type")).as(icon).get().asString().startsWith("image/");
+            assertThat(response.headers().firstValue("Cache-Control")).as(icon).get().asString()
+                    .contains("max-age=604800", "public");
+        }
+        assertThat(get("/").body()).contains("<link rel=\"icon\" href=\"/favicon.ico\"",
+                "<link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">");
+    }
+
     @Test
     void robotsExcludesOnlyNonPageEndpoints() throws Exception {
         HttpResponse<String> response = get("/robots.txt");
