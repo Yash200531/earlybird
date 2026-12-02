@@ -170,7 +170,7 @@ Rules:
 - **telegram_updates:** update_id (PK), received_at. Keep 2 days.
 - **ticks:** id, started_at, finished_at, boards_checked, boards_failed, new_postings, closed_postings, status. Keep 30 days.
 
-Retention, run in maintenance: null out descriptions once tagged; delete postings closed more than 60 days ago; delete alerts older than 180 days; trim processed_events, telegram_updates and ticks. Write an estimated storage budget in the README (target: under 150 MB after 6 months).
+Retention, run in maintenance: null out descriptions once tagged; delete postings closed more than 60 days ago; delete alerts older than 180 days; trim processed_events, telegram_updates and ticks. Write an estimated storage budget in the README (target: under 150 MB after 6 months). *Changed on 2026-12-02 (issue #145): maintenance reads `pg_database_size`; above 400 MB the admin hears once a day, and above 450 MB closed postings are kept 14 days instead of 60, so the database stays under the free plan's 500 MB. A regular check finding more than 100 new jobs, over half its list (a site that changed its ids), is stored like a baseline: only jobs posted in the last 48 hours are described and announced.*
 
 ### 3.5 Redis keys (prefix `${EARLYBIRD_ENV}:`)
 

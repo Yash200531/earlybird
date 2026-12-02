@@ -100,6 +100,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   [#106](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/106)).
 
 ### Fixed
+- A job board that suddenly lists hundreds of "new" jobs (a site that changed its ids) is stored like a first
+  check instead of describing and announcing each one, and the database is kept under the free plan's 500 MB
+  ([#145](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/145)).
 - The website can't be used to break the free tier or slow the job checks: it sends at most 40 MB a day,
   counted as Tomcat writes it, runs at most two database queries at once, and every endpoint refuses request
   bodies over 1 MB ([#143](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/143)).
