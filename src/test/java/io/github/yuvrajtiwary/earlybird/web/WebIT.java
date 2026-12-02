@@ -44,6 +44,7 @@ class WebIT {
     @Autowired ObjectProvider<BuildProperties> buildProperties;
     @Autowired PublicStatsRepository stats;
     @Autowired PublicData data;
+    @Autowired OutboundBudget outbound;
     @Autowired BoardRepository boards;
     @Autowired PostingRepository postings;
     @Autowired UserRepository users;
@@ -293,6 +294,20 @@ class WebIT {
         assertThat(picture.statusCode()).isEqualTo(200);
         assertThat(picture.headers().firstValue("Cache-Control")).get().asString()
                 .contains("max-age=31536000", "immutable");
+    }
+
+    /** Issue #143: Tomcat counts what each response really sent into the web layer's daily byte budget. */
+    @Test
+    void theBytesEachResponseSendsAreCounted() throws Exception {
+        long before = outbound.sentToday();
+        int size = get("/privacy").body().length();
+
+        long counted = 0;
+        for (int i = 0; i < 50 && counted < size / 2; i++) { // counted just after the response finishes
+            counted = outbound.sentToday() - before;
+            Thread.sleep(20);
+        }
+        assertThat(counted).as("at least the page, compressed or not").isGreaterThanOrEqualTo(size / 10);
     }
 
     /**

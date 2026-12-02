@@ -363,6 +363,8 @@ Rules:
 - Security headers: CSP `default-src 'self'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `frame-ancestors 'none'`.
 - Store UTC; show times in IST.
 
+- *Changed on 2026-12-02 (issue #143): request caps alone allowed about 1.4 GB a day in a worst case, since a request can be a 3 KB tile or an uncompressed 68 KB /live. A Tomcat access-log valve now counts each response's bytes after compression, and public pages and images stop at 40 MB a UTC day (503 until midnight, admin told once). The website runs at most 2 database queries at once (a miss waits up to 2 s, else 503), so it can't take the 5-connection pool from the job checks. Request bodies over 1 MB get 413 on every path before anything reads them.*
+
 ### 3.13 Metrics and latency definitions
 
 - `detection_lag` = first_seen_at − source_published_at. Only for sources whose publish field is trustworthy; ignore values that are negative or over 7 days.
