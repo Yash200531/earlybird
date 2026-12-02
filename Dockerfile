@@ -2,32 +2,18 @@
 #
 # EarlyBird's production image (spec section 10). Built in CI only: the laptop doesn't run Docker.
 #
-# Stage 1 builds the jar with the Maven wrapper. It runs on the build machine's own architecture
-# ($BUILDPLATFORM): a jar is the same everywhere, so an arm64 image doesn't need a slow emulated Maven build.
-# Stage 2 is the small runtime image, one per target architecture (amd64 for Render, arm64 for Oracle later).
+# The jar is built before this, outside Docker, by the CI or deploy step that has Maven's dependency cache (issue #153):
+# building it in here downloaded every dependency again from Maven Central, which rate-limits GitHub's shared runners
+# and turned CI and deploys red (issue #49). So no Maven runs in here and nothing is downloaded.
+#
+# Stage 1 splits that jar into Spring Boot's layers. It runs on the build machine's own architecture ($BUILDPLATFORM):
+# a jar is the same everywhere. Stage 2 is the small runtime image, one per target architecture (amd64 for Render,
+# arm64 for Oracle later).
 
-FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS build
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jre AS layers
 WORKDIR /src
-COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
-# Maven Central sometimes answers 429 to GitHub's shared runners, and the cache below starts empty on each of them
-# (issue #49). Trying again a little later gets through, so each Maven step gets three more tries.
-# Dependencies in their own layer, so source-only changes don't download them again.
-RUN --mount=type=cache,target=/root/.m2 \
-    for pause in 30 60 120 none; do \
-      ./mvnw -B -ntp -q dependency:resolve dependency:resolve-plugins && break; \
-      [ "$pause" = none ] && exit 1; \
-      echo "Maven download failed; trying again in $pause s (issue #49)"; sleep "$pause"; \
-    done
-COPY src/ src/
-# Tests ran in CI before this image is built.
-RUN --mount=type=cache,target=/root/.m2 \
-    for pause in 30 60 120 none; do \
-      ./mvnw -B -ntp -q -DskipTests package && break; \
-      [ "$pause" = none ] && exit 1; \
-      echo "Maven build failed; trying again in $pause s (issue #49)"; sleep "$pause"; \
-    done \
-    && java -Djarmode=tools -jar target/earlybird.jar extract --layers --destination target/extracted
+COPY target/earlybird.jar earlybird.jar
+RUN java -Djarmode=tools -jar earlybird.jar extract --layers --destination extracted
 
 FROM eclipse-temurin:25-jre
 # The commit this image was built from, shown on /actuator/info. deploy.yml passes it; other builds say dev.
@@ -35,10 +21,10 @@ ARG GIT_COMMIT=dev
 RUN groupadd --system earlybird && useradd --system --gid earlybird --home-dir /app --no-create-home earlybird
 WORKDIR /app
 # Boot's layers, least to most often changed, so a code change ships only the last small layer.
-COPY --from=build /src/target/extracted/dependencies/ ./
-COPY --from=build /src/target/extracted/spring-boot-loader/ ./
-COPY --from=build /src/target/extracted/snapshot-dependencies/ ./
-COPY --from=build /src/target/extracted/application/ ./
+COPY --from=layers /src/extracted/dependencies/ ./
+COPY --from=layers /src/extracted/spring-boot-loader/ ./
+COPY --from=layers /src/extracted/snapshot-dependencies/ ./
+COPY --from=layers /src/extracted/application/ ./
 USER earlybird
 
 # Sized for Render's free instance: 512 MB and a tenth of a CPU (spec section 4). TieredStopAtLevel=1 keeps

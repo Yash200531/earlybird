@@ -1,0 +1,25 @@
+{
+ "items": [
+  {
+   "TotalJobsCount": 27,
+   "requisitionList": [
+    {
+     "Id": "300001",
+     "Title": "Software Developer 1",
+     "PostedDate": "2026-11-20",
+     "PrimaryLocation": "HYDERABAD, TELANGANA, India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    },
+    {
+     "Id": "300002",
+     "Title": "Associate Consultant",
+     "PostedDate": "2026-11-19",
+     "PrimaryLocation": "Noida",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    }
+   ]
+  }
+ ]
+}

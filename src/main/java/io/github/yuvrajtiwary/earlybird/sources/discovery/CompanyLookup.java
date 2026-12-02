@@ -86,6 +86,7 @@ public class CompanyLookup {
                 case LEVER -> lever(token);
                 case WORKDAY -> Optional.empty(); // discovery doesn't harvest Workday sites (issue #110)
                 case EIGHTFOLD -> Optional.empty(); // nor Eightfold sites (issue #118)
+                case ORACLE -> Optional.empty(); // nor Oracle Recruiting Cloud sites (issue #150)
             };
         } catch (IOException | JacksonException e) {
             return Optional.empty();

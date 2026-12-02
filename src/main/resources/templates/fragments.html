@@ -22,7 +22,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/style.css?v=5">
+  <link rel="stylesheet" href="/style.css?v=6">
 </head>
 <body>
 <!--
@@ -128,7 +128,8 @@
       <a href="/stats" th:attr="aria-current=${current == '/stats' ? 'page' : null}">Stats</a>
       <a href="/status" th:attr="aria-current=${current == '/status' ? 'page' : null}">Status</a>
       <a href="/privacy" th:attr="aria-current=${current == '/privacy' ? 'page' : null}">Privacy</a>
-      <a class="external" th:href="${fledglingUrl}">Mock interviews <span aria-hidden="true">↗</span></a>
+      <a class="external" th:href="${fledglingUrl}" target="_blank" rel="noopener">Mock interviews <span
+          aria-hidden="true">↗</span></a>
     </nav>
   </div>
 </header>
@@ -159,15 +160,16 @@
 </svg>
 
 <!--
-  One job in a list (issue #94): the company's logo tile if it has one, else its role's icon; the title, company and
+  One job in a list (issue #94): the company's logo tile if it has one, else its name set in the same white tile
+  (issue #147), so every row shows its company the same way; the title, company and
   place; the role and tags; and when it was found, after foundPrefix ("" on the home page, "found " on /live).
   Practice opens a Fledgling mock interview for this exact job (issue #98), as the alert's Mock interview button does.
 -->
 <li th:fragment="job(p, foundPrefix)" class="job">
   <span th:if="${p.logo() != null}" class="logo-tile"><img th:src="${p.logo()}" alt="" width="64" height="40"
         loading="lazy" decoding="async"></span>
-  <span th:if="${p.logo() == null}" class="genre-tile" aria-hidden="true"><svg class="genre"><use
-        th:href="${'#role-' + (p.roleLabel() != null ? p.role() : 'other')}"/></svg></span>
+  <span th:if="${p.logo() == null}" class="logo-tile name-tile" aria-hidden="true"><span
+        th:text="${p.company()}">Acme</span></span>
   <span class="what">
     <a class="title" th:href="${p.url()}" th:text="${p.title()}" rel="noopener nofollow">Backend Engineer</a>
     <span class="where"><span th:text="${p.company()}">Stripe</span><span
@@ -181,7 +183,8 @@
   </span>
   <span class="side">
     <span class="when" th:text="${foundPrefix + p.found()}">4 min ago</span>
-    <a th:if="${p.practice() != null}" class="practice" th:href="${p.practice()}" rel="noopener"
+    <a th:if="${p.practice() != null}" class="practice" th:href="${p.practice()}" target="_blank"
+       rel="noopener"
        th:attr="aria-label=${'Practice a mock interview for ' + p.title() + ' at ' + p.company() + ' on Fledgling'}"><svg
         class="icon" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg>Practice</a>
   </span>
@@ -228,10 +231,11 @@
     </div>
     <div class="footer-col">
       <p class="footer-head">Fledgling</p>
-      <a th:href="${fledglingUrl}">Mock interviews</a>
-      <a th:href="${fledglingUrl + 'dashboard/new?type=technical'}">Technical round</a>
-      <a th:href="${fledglingUrl + 'dashboard/new?type=system-design'}">System design round</a>
-      <a th:href="${fledglingUrl + 'dashboard/new?type=behavioral'}">Behavioral round</a>
+      <a th:href="${fledglingUrl}" target="_blank" rel="noopener">Mock interviews</a>
+      <a th:href="${fledglingUrl + 'dashboard/new?type=technical'}" target="_blank" rel="noopener">Technical round</a>
+      <a th:href="${fledglingUrl + 'dashboard/new?type=system-design'}" target="_blank"
+         rel="noopener">System design round</a>
+      <a th:href="${fledglingUrl + 'dashboard/new?type=behavioral'}" target="_blank" rel="noopener">Behavioral round</a>
     </div>
   </div>
   <p class="footer-note">Times in IST · Free and open source (MIT license)</p>

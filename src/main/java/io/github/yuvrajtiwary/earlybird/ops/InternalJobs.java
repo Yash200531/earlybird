@@ -5,16 +5,25 @@ import io.github.yuvrajtiwary.earlybird.poller.TickService;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.ObjectProvider;
 
 /**
  * The three timed jobs (spec 3.3), each behind its own lock so a run that's still going makes the next one skip
  * rather than overlap. Started either by QStash through {@code /internal/*} (production) or by the internal
  * scheduler (local development), through the same code.
+ *
+ * <p>Issue #137: when the app shuts down, it releases the locks its runs hold. A run cut short by a deploy or a
+ * restart used to keep its lock for the whole lease, 10 minutes for a tick, so the next instance skipped every tick
+ * until then. A partial run is harmless: each board check is its own transaction, and the interrupted tick's row is
+ * marked failed by the next tick.
  */
-public class InternalJobs {
+public class InternalJobs implements DisposableBean {
 
     private static final Logger log = LoggerFactory.getLogger(InternalJobs.class);
 
@@ -61,6 +70,8 @@ public class InternalJobs {
     private final ObjectProvider<TickService> ticks;
     private final ObjectProvider<DigestService> digests;
     private final ObjectProvider<MaintenanceService> maintenance;
+    /** The locks held by runs still going, released at shutdown. */
+    private final Set<DistributedLock.Handle> held = ConcurrentHashMap.newKeySet();
 
     public InternalJobs(DistributedLock lock, ObjectProvider<TickService> ticks, ObjectProvider<DigestService> digests,
             ObjectProvider<MaintenanceService> maintenance) {
@@ -100,11 +111,45 @@ public class InternalJobs {
         return Start.STARTED;
     }
 
-    private static void run(Job job, Runnable work, DistributedLock.Handle handle) {
+    private void run(Job job, Runnable work, DistributedLock.Handle lockHandle) {
+        DistributedLock.Handle handle = onceOnly(lockHandle);
+        held.add(handle);
         try (handle) {
             work.run();
         } catch (RuntimeException e) {
             log.error("{} failed", job.lockName(), e);
+        } finally {
+            held.remove(handle);
+        }
+    }
+
+    /** A handle released at most once, whether the run ends first or the app shuts down first. */
+    private static DistributedLock.Handle onceOnly(DistributedLock.Handle handle) {
+        AtomicBoolean released = new AtomicBoolean();
+        return () -> {
+            if (released.compareAndSet(false, true)) {
+                handle.close();
+            }
+        };
+    }
+
+    /**
+     * Shutdown: releases the locks of runs still going, so the next instance doesn't wait out their lease. Spring
+     * destroys this bean before the lock and its Redis or database connection.
+     */
+    @Override
+    public void destroy() {
+        int released = 0;
+        for (DistributedLock.Handle handle : held) {
+            try {
+                handle.close();
+                released++;
+            } catch (RuntimeException e) {
+                log.warn("Could not release a job lock at shutdown: {}", e.toString());
+            }
+        }
+        if (released > 0) {
+            log.info("Released {} job lock(s) at shutdown, so the next instance needn't wait out the lease", released);
         }
     }
 

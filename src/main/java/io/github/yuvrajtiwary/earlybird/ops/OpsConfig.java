@@ -57,6 +57,12 @@ class OpsConfig {
      * server starts, so it must not take the settings directly: that would bind them before the integration tests
      * point Telegram, the boards and Gemini at their fakes. The provider resolves them on the first request.
      */
+    /** Issue #143: request bodies over 1 MB are refused on every path, before anything reads them. */
+    @Bean
+    BodySizeLimit bodySizeLimit() {
+        return new BodySizeLimit();
+    }
+
     @Bean
     MetricsAccess metricsAccess(ObjectProvider<EarlyBirdProperties> properties) {
         return new MetricsAccess(() -> properties.getObject().metricsToken());
@@ -78,8 +84,8 @@ class OpsConfig {
     @ConditionalOnRole(Role.SCHEDULER)
     MaintenanceService maintenanceService(MaintenanceRepository repository, BoardRepository boards,
             ObjectProvider<JobSources> sources, ObjectProvider<io.github.yuvrajtiwary.earlybird.poller.CatchUp> catchUp,
-            Clock clock) {
-        return new MaintenanceService(repository, boards, sources, catchUp, clock);
+            Clock clock, ObjectProvider<io.github.yuvrajtiwary.earlybird.common.AdminAlerts> admin) {
+        return new MaintenanceService(repository, boards, sources, catchUp, clock, admin);
     }
 
     @Bean

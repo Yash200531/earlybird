@@ -85,8 +85,15 @@ public final class EightfoldSource implements JobSource {
         return Source.EIGHTFOLD;
     }
 
-    /** A board's site: its host, and the {@code domain} its API asks for. */
+    /**
+     * A board's site: its host, and the {@code domain} its API asks for. That's the host's last two labels
+     * ({@code careers.qualcomm.com} asks for {@code qualcomm.com}), except on Eightfold's own hosting, where the
+     * subdomain names the company ({@code vodafone.eightfold.ai} asks for {@code vodafone.com}, as its sitemap says;
+     * issue #135).
+     */
     record Site(String host, String domain) {
+
+        static final String HOSTED = ".eightfold.ai";
 
         static Site of(String token) {
             if (token == null || !SeedBoards.DOMAIN.matcher(token).matches()) {
@@ -94,6 +101,13 @@ public final class EightfoldSource implements JobSource {
                         "invalid Eightfold token '" + token + "': expected the career site's host");
             }
             String[] labels = token.split("\\.");
+            if (token.endsWith(HOSTED)) {
+                if (labels.length != 3) {
+                    throw new SourceException(Kind.NOT_FOUND, 0,
+                            "invalid Eightfold token '" + token + "': expected <company>.eightfold.ai");
+                }
+                return new Site(token, labels[0] + ".com");
+            }
             return new Site(token, labels[labels.length - 2] + "." + labels[labels.length - 1]);
         }
     }

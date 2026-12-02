@@ -12,6 +12,7 @@ import io.github.yuvrajtiwary.earlybird.profiles.LocationChoice;
 import io.github.yuvrajtiwary.earlybird.profiles.ProfileService;
 import io.github.yuvrajtiwary.earlybird.profiles.ResumeAnalyzer.ResumeException;
 import io.github.yuvrajtiwary.earlybird.profiles.ResumeFacts;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -238,6 +239,7 @@ final class Texts {
             case NO_TEXT -> "I couldn't find any text in that PDF; it may be a scanned image. Please send a PDF "
                     + "exported from Word or Google Docs.";
             case TOO_SLOW -> "That PDF took too long to read. Please try a smaller file.";
+            case READER_BUSY -> resumeBusy();
             case AI_BUSY -> "The AI service I use is busy right now. Please send the file again in a few minutes.";
             case AI_BUDGET_USED_UP -> "I've reached today's limit for reading resumes. Please try again in a few hours.";
         };
@@ -356,6 +358,13 @@ final class Texts {
     /** Another resume is being read and this one waited its turn too long (issue #56). */
     static String resumeBusy() {
         return "Lots of resumes are being read right now. Please send yours again in a minute.";
+    }
+
+    /** This person has sent several new resumes today (issue #131); {@code wait} until the next can be read. */
+    static String resumeLimit(Duration wait) {
+        long hours = Math.max(1, (wait.toMinutes() + 59) / 60);
+        return "You've sent a few new resumes today, so I'll read the next one in about " + hours
+                + (hours == 1 ? " hour" : " hours") + ". The skills from your last one stay as they are.";
     }
 
     static String finishSetupFirst() {

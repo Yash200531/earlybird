@@ -151,7 +151,16 @@ public class BoardChecker {
         List<String> currentIds = jobs.stream().map(SourceJob::externalId).toList();
         Set<String> knownIds = postings.findExternalIds(board.id(), currentIds);
         List<SourceJob> fresh = BoardDiffer.newJobs(jobs, knownIds);
-        if (!baseline && fresh.stream().anyMatch(j -> j.description() == null)) {
+        // Issue #145: hundreds of "new" jobs at once means the site changed its ids. Store them like a baseline.
+        boolean flood = !baseline && BoardDiffer.isFlood(fresh.size(), jobs.size());
+        if (flood) {
+            log.warn("Board {} ({} {}) listed {} new jobs out of {} at once; stored like a baseline, announcing only "
+                    + "the recent ones", board.id(), board.source(), board.token(), fresh.size(), jobs.size());
+            meters.counter("earlybird.boards.flood", "source", board.source().name().toLowerCase(Locale.ROOT))
+                    .increment();
+        }
+        boolean asBaseline = baseline || flood;
+        if (!asBaseline && fresh.stream().anyMatch(j -> j.description() == null)) {
             try {
                 fresh = source.describe(board.token(), fresh);
             } catch (SourceException e) {
@@ -165,8 +174,8 @@ public class BoardChecker {
         }
         // A baseline announces its recent jobs, and tagging needs their descriptions. Lists that carry none
         // (Workday, issue #112) get them for those jobs only; if that fails, the nightly catch-up covers them.
-        List<SourceJob> recent = baseline ? BoardDiffer.recentWithoutDescription(fresh, now, BASELINE_DESCRIBE_CAP)
-                : List.of();
+        List<SourceJob> recent = asBaseline
+                ? BoardDiffer.recentWithoutDescription(fresh, now, BASELINE_DESCRIBE_CAP) : List.of();
         if (!recent.isEmpty()) {
             try {
                 fresh = BoardDiffer.withDescriptions(fresh, source.describe(board.token(), recent));
@@ -175,7 +184,7 @@ public class BoardChecker {
                         board.id(), board.source(), board.token(), recent.size(), e.getMessage());
             }
         }
-        List<Posting> rows = toPostings(board, fresh, baseline, now);
+        List<Posting> rows = toPostings(board, fresh, asBaseline, now);
 
         // 4. One transaction: insert new, refresh seen, count misses / close, update the board. A partial list
         //    (Workday's newest jobs, issue #110) says nothing about the jobs it left out, so it closes none.

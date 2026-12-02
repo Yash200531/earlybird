@@ -21,7 +21,8 @@ class TrafficLimitsTest {
     private final AtomicLong nanos = new AtomicLong(1_000_000_000L);
     private final AdminAlerts admin = mock(AdminAlerts.class);
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-    private final TrafficLimits limits = new TrafficLimits(() -> admin, () -> meters, nanos::get);
+    private final OutboundBudget outbound = new OutboundBudget(java.time.Clock.systemUTC(), 1_000_000);
+    private final TrafficLimits limits = new TrafficLimits(() -> admin, () -> meters, () -> outbound, nanos::get);
 
     private MockHttpServletResponse get(String path, String cloudflareIp, String forwardedFor) throws Exception {
         return get(path, cloudflareIp, forwardedFor, null);
@@ -137,5 +138,20 @@ class TrafficLimitsTest {
 
         verify(admin, times(2)).notifyOncePerDay(eq("traffic-budget-image"), anyString()); // AdminAlerts dedupes per day
         assertThat(get("/", "203.0.113.99", null).getStatus()).isEqualTo(200); // pages have their own budget
+    }
+
+    /** Issue #143: once the web layer has sent its bytes for the day, pages and images wait for tomorrow. */
+    @Test
+    void pastTodaysBytesPagesAndImagesAreRefusedAndTheAdminIsTold() throws Exception {
+        assertThat(get("/live", "203.0.113.9", null).getStatus()).isEqualTo(200);
+        outbound.add(1_000_000);
+
+        MockHttpServletResponse refused = get("/live", "203.0.113.9", null);
+        assertThat(refused.getStatus()).isEqualTo(503);
+        assertThat(refused.getHeader("Retry-After")).isEqualTo("600");
+        assertThat(get("/cards/welcome.png", "203.0.113.10", null).getStatus()).isEqualTo(503);
+        assertThat(get("/telegram/webhook", "203.0.113.11", null).getStatus()).as("never limited").isEqualTo(200);
+        verify(admin, times(2)).notifyOncePerDay(eq("traffic-bytes"), anyString());
+        assertThat(meters.counter("earlybird.web.refused", "kind", "page", "scope", "bytes").count()).isEqualTo(1);
     }
 }

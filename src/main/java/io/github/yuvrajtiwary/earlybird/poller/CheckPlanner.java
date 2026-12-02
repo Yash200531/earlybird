@@ -55,8 +55,12 @@ public class CheckPlanner {
     /** QStash calls {@code /internal/tick} every 3 minutes (the internal scheduler does the same locally). */
     static final int TICK_S = 180;
     static final int QUIET_MIN_INTERVAL_S = 3 * TICK_S;
-    /** Spec 3.6: quiet boards are checked at least every 30 minutes. */
-    static final int MAX_INTERVAL_S = 1800;
+    /**
+     * The slowest a quiet board is checked. Spec 3.6 said 30 minutes; issue #149 made it 45, so ~1,160 boards fit the
+     * hourly budget instead of overrunning it. The planner still picks the shortest interval that fits, so quiet boards
+     * are checked as often as the budget allows (about every 33 minutes with today's boards), and hot ones keep theirs.
+     */
+    static final int MAX_INTERVAL_S = 2700;
     static final double HOT_SHARE = 0.6;
     static final double FRESHER_SHARE = 0.3;
     /** A location some user could pick: India or remote. A Postgres regex, matched case-insensitively. */

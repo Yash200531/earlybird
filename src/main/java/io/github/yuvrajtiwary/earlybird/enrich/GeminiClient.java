@@ -5,7 +5,9 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
@@ -28,10 +30,25 @@ import tools.jackson.databind.ObjectMapper;
  * <p>Every attempt is counted against {@link GeminiBudget} first. 429 and 5xx are retried with backoff and
  * jitter, at most {@value #MAX_ATTEMPTS} attempts in total, waiting as long as Google's RetryInfo asks (up to
  * a cap). Temperature 0: the same input should give the same tags.
+ *
+ * <p>Careful with the budget (issue #131), since every attempt spends it:
+ * <ul>
+ *   <li>Calls start at least {@link #MIN_GAP} apart, inside the free tier's 15 a minute, so a burst (the nightly
+ *       catch-up draining its backlog) doesn't earn 429s whose retries cost calls too.
+ *   <li>A call that fails on every attempt pauses Gemini for {@link #PAUSE}, doubling while calls keep failing, up
+ *       to {@link #MAX_PAUSE}; an answered call ends it. During the pause calls fail at once, unsent and uncounted.
+ *       Without it, an evening of Gemini 503s cost three calls a tick for nothing.
+ *   <li>A 429 that says Google's daily quota is used up stops all calls until the quota resets: retrying it all
+ *       day would only spend our own count.
+ * </ul>
  */
 public class GeminiClient {
 
     static final int MAX_ATTEMPTS = 3;
+    /** The least time between two calls: the free tier allows 15 a minute. */
+    static final Duration MIN_GAP = Duration.ofSeconds(4);
+    static final Duration PAUSE = Duration.ofMinutes(2);
+    static final Duration MAX_PAUSE = Duration.ofMinutes(30);
 
     /** One structured-output request. {@code responseSchema} uses Gemini's OpenAPI-style schema. */
     public record Request(String purpose, String systemInstruction, String userText, Map<String, Object> responseSchema) {}
@@ -45,15 +62,36 @@ public class GeminiClient {
     private final String model;
     private final List<Duration> backoff;
     private final Duration maxRetryWait;
+    private final Clock clock;
+    private final Duration minGap;
+    /** Guards the fields below, which every purpose shares. */
+    private final Object gate = new Object();
+    /** System.nanoTime() of the next free slot. */
+    private long nextSlot = Long.MIN_VALUE;
+    private Instant pausedUntil = Instant.MIN;
+    private boolean quotaGone;
+    /** Calls in a row that failed on every attempt. */
+    private int strikes;
 
     public GeminiClient(ObjectMapper mapper, GeminiBudget budget, MeterRegistry meters, URI baseUrl, String apiKey,
             String model) {
         this(mapper, budget, meters, baseUrl, apiKey, model,
-                List.of(Duration.ofSeconds(2), Duration.ofSeconds(5)), Duration.ofSeconds(20), Duration.ofSeconds(60));
+                List.of(Duration.ofSeconds(2), Duration.ofSeconds(5)), Duration.ofSeconds(20), Duration.ofSeconds(60),
+                Clock.systemUTC(), MIN_GAP);
+    }
+
+    /** Tests: no gap between calls. */
+    GeminiClient(ObjectMapper mapper, GeminiBudget budget, MeterRegistry meters, URI baseUrl, String apiKey,
+            String model, List<Duration> backoff, Duration maxRetryWait, Duration readTimeout) {
+        this(mapper, budget, meters, baseUrl, apiKey, model, backoff, maxRetryWait, readTimeout, Clock.systemUTC(),
+                Duration.ZERO);
     }
 
     GeminiClient(ObjectMapper mapper, GeminiBudget budget, MeterRegistry meters, URI baseUrl, String apiKey,
-            String model, List<Duration> backoff, Duration maxRetryWait, Duration readTimeout) {
+            String model, List<Duration> backoff, Duration maxRetryWait, Duration readTimeout, Clock clock,
+            Duration minGap) {
+        this.clock = clock;
+        this.minGap = minGap;
         var factory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
         factory.setReadTimeout(readTimeout);
@@ -90,15 +128,21 @@ public class GeminiClient {
 
         GeminiException last = null;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            refuseWhilePaused(request.purpose());
             if (!budget.tryConsume()) {
                 record(request.purpose(), "budget_exhausted");
                 throw new GeminiException(Kind.BUDGET_EXHAUSTED, "daily Gemini budget used up");
             }
+            waitForSlot();
             Timer.Sample timer = Timer.start(meters);
             try {
                 JsonNode answer = once(uri, body);
                 timer.stop(meters.timer("earlybird.gemini", "purpose", request.purpose()));
                 record(request.purpose(), "ok");
+                synchronized (gate) {
+                    strikes = 0;
+                    quotaGone = false;
+                }
                 return answer;
             } catch (RetryableFailure e) {
                 timer.stop(meters.timer("earlybird.gemini", "purpose", request.purpose()));
@@ -108,12 +152,62 @@ public class GeminiClient {
                 }
             } catch (GeminiException e) {
                 timer.stop(meters.timer("earlybird.gemini", "purpose", request.purpose()));
+                if (e.kind() == Kind.BUDGET_EXHAUSTED) {
+                    synchronized (gate) { // Google's own daily quota: nothing gets through until it resets
+                        quotaGone = true;
+                        pausedUntil = budget.nextReset();
+                    }
+                }
                 record(request.purpose(), e.kind().name().toLowerCase());
                 throw e;
             }
         }
         record(request.purpose(), "unavailable");
+        pauseAfterFailure();
         throw last;
+    }
+
+    /** During a pause a call fails at once: not sent, and not counted against the budget. */
+    private void refuseWhilePaused(String purpose) {
+        synchronized (gate) {
+            if (clock.instant().isBefore(pausedUntil)) {
+                record(purpose, "paused");
+                throw quotaGone
+                        ? new GeminiException(Kind.BUDGET_EXHAUSTED, "Google's daily Gemini quota is used up; not sent")
+                        : new GeminiException(Kind.UNAVAILABLE, "Gemini kept failing, pausing until " + pausedUntil
+                                + "; not sent");
+            }
+        }
+    }
+
+    /** Starts or lengthens the pause: {@link #PAUSE}, doubled for each failed call in a row, at most {@link #MAX_PAUSE}. */
+    private void pauseAfterFailure() {
+        synchronized (gate) {
+            Duration pause = PAUSE.multipliedBy(1L << Math.min(strikes, 4));
+            if (pause.compareTo(MAX_PAUSE) > 0) {
+                pause = MAX_PAUSE;
+            }
+            strikes++;
+            quotaGone = false;
+            Instant until = clock.instant().plus(pause);
+            if (until.isAfter(pausedUntil)) {
+                pausedUntil = until;
+            }
+        }
+    }
+
+    /** Waits until at least {@link #MIN_GAP} has passed since the last call started. */
+    private void waitForSlot() {
+        long wait;
+        synchronized (gate) {
+            long now = System.nanoTime();
+            long slot = nextSlot == Long.MIN_VALUE || nextSlot - now < 0 ? now : nextSlot;
+            nextSlot = slot + minGap.toNanos();
+            wait = slot - now;
+        }
+        if (wait > 0) {
+            sleep(Duration.ofNanos(wait));
+        }
     }
 
     private JsonNode once(URI uri, String body) {
@@ -133,6 +227,9 @@ public class GeminiClient {
                         String detail = error.path("error").path("message").asString("");
                         String message = "Gemini " + status + " " + error.path("error").path("status").asString("")
                                 + (detail.isEmpty() ? "" : ": " + detail.substring(0, Math.min(200, detail.length())));
+                        if (status == 429 && dailyQuotaUsedUp(error)) {
+                            throw new GeminiException(Kind.BUDGET_EXHAUSTED, message);
+                        }
                         if (status == 429 || status >= 500) {
                             throw new RetryableFailure(message, retryDelay(error));
                         }
@@ -174,6 +271,23 @@ public class GeminiClient {
         } catch (JacksonException notJson) {
             return mapper.createObjectNode();
         }
+    }
+
+    /**
+     * Whether a 429 is about the day's quota, not the minute's: a QuotaFailure detail whose violated quota is a
+     * per-day one, e.g. {@code GenerateRequestsPerDayPerProjectPerModel-FreeTier}. Waiting minutes won't help that.
+     */
+    static boolean dailyQuotaUsedUp(JsonNode error) {
+        for (JsonNode detail : error.path("error").path("details")) {
+            if (detail.path("@type").asString("").endsWith("google.rpc.QuotaFailure")) {
+                for (JsonNode violation : detail.path("violations")) {
+                    if (violation.path("quotaId").asString("").contains("PerDay")) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /** Google's RetryInfo detail, e.g. {"@type": ".../google.rpc.RetryInfo", "retryDelay": "12s"}. */

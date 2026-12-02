@@ -152,8 +152,12 @@ class EightfoldSourceTest {
     @Test
     void theTokenIsTheSitesHostAndItsDomainTheLastTwoLabels() {
         assertThat(EightfoldSource.Site.of("apply.careers.microsoft.com").domain()).isEqualTo("microsoft.com");
+        assertThat(EightfoldSource.Site.of("careers.qualcomm.com").domain()).isEqualTo("qualcomm.com");
+        // Issue #135: on Eightfold's own hosting the subdomain names the company.
+        assertThat(EightfoldSource.Site.of("vodafone.eightfold.ai").domain()).isEqualTo("vodafone.com");
         assertThat(source(NOW).source()).isEqualTo(Source.EIGHTFOLD);
-        for (String bad : new String[] {"../etc", "microsoft", "Apply.Careers.Microsoft.com", "", null}) {
+        for (String bad : new String[] {"../etc", "microsoft", "Apply.Careers.Microsoft.com", "", null,
+                "careers.vodafone.eightfold.ai"}) {
             assertThatThrownBy(() -> EightfoldSource.Site.of(bad)).as(String.valueOf(bad))
                     .isInstanceOfSatisfying(SourceException.class, e -> assertThat(e.kind()).isEqualTo(Kind.NOT_FOUND));
         }

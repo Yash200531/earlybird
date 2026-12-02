@@ -15,6 +15,16 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 ## [Unreleased]
 
 ### Added
+- 213 more MNCs and their India tech centres, from their own careers sites: UKG, Blackstone, Cloudflare, Genpact,
+  UPS, GE Vernova, Hitachi, LSEG, PwC, NTT DATA, Nike, Red Hat and 201 more, about 14,890 open India jobs
+  ([#149](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/149)).
+- Oracle Recruiting Cloud is a seventh job source, so EarlyBird now reads 22 more employers' own careers sites:
+  Oracle, Honeywell, American Express, Texas Instruments, Nokia, BNY, Emerson, Cummins, Zensar and more, about
+  2,390 open India jobs on 2026-12-02 ([#150](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/150)).
+- 12 more employers that post SDE 1 and fresher roles in India: Qualcomm, Vodafone, Lam Research and Ericsson,
+  whose careers sites run on Eightfold like Microsoft's (about 1,040 open India jobs between them), and the Indian
+  startups Chalo, Truemeds, Kuku FM, Teachmint, WorkIndia, Gameberry Labs, Niyo and Adda247 on Keka
+  ([#135](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/135)).
 - The website has its own icon: the pink sun with the bird crossing it, in the browser tab and on a phone's home
   screen. Before, the tab showed Netlify's logo on earlybirdjobs.netlify.app and a blank page elsewhere
   ([#60](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/60)).
@@ -63,6 +73,13 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   ([#100](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/100)).
 
 ### Changed
+- With over 1,150 boards, quiet ones may be checked every 45 minutes instead of 30 so the hourly check budget
+  holds, and a tick stops starting new board checks after 150 seconds, leaving the rest for the next tick
+  ([#149](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/149)).
+- Every job on the website shows its company: a job whose company has no logo shows the company's name in the
+  same white tile, instead of a role icon ([#147](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/147)).
+- Fledgling links on the website open in a new tab, so EarlyBird keeps your place in the job list and its filters
+  ([#133](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/133)).
 - Gemini tags a tick's new jobs in one call instead of two or three: the tagger waits up to 45 seconds for the
   rest of the tick, so alerts can take up to about half a minute longer. It also leaves the day's last 20
   Gemini calls for reading new users' resumes
@@ -92,6 +109,38 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   [#106](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/106)).
 
 ### Fixed
+- Workday's daily full lists no longer all come due at midnight IST, a burst that Workday, which rate-limits
+  EarlyBird's server, answered with 429s: each board's comes at its own time of day. A tick takes on at most one
+  new Workday board, so the 198 added in #149 phase in without crowding out the boards already watched
+  ([#155](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/155)).
+- CI and deploys no longer go red when Maven Central rate-limits GitHub's runners: the jar is built once with
+  Maven's cache and the Docker image only packages it, and logging in to the image registry is retried
+  ([#153](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/153)).
+- Greenhouse jobs whose location only says "In-Office" or "Hybrid" take their place from the board's posting
+  location field, so Cloudflare's Bengaluru jobs count as India
+  ([#149](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/149)).
+- A job board that suddenly lists hundreds of "new" jobs (a site that changed its ids) is stored like a first
+  check instead of describing and announcing each one, and the database is kept under the free plan's 500 MB
+  ([#145](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/145)).
+- The website can't be used to break the free tier or slow the job checks: it sends at most 40 MB a day,
+  counted as Tomcat writes it, runs at most two database queries at once, and every endpoint refuses request
+  bodies over 1 MB ([#143](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/143)).
+- Guards against abuse of shared resources: the in-memory rate limiter forgets buckets once they're full again, so
+  a flood of throwaway Telegram accounts can't grow memory forever; Redis stops at 15,000 commands a day and
+  falls back until the next, within Upstash's free month; and a PDF stuck parsing is abandoned after 20 seconds
+  instead of holding up everyone's resumes
+  ([#141](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/141)).
+- Alerts and the website now use the same experience text: a job asking for exactly 2 years shows as "2 yrs"
+  instead of "2–2 yrs" in Telegram and "2+ yrs" on `/live`, and a maximum alone shows as "up to N yrs" in both
+  ([#83](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/83)).
+- A deploy or restart during a tick no longer stops job checks for 10 minutes: the app gives back its job locks
+  when it shuts down, so the next instance checks boards at its next turn
+  ([#137](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/137)).
+- Gemini calls that can't succeed no longer use up the day's budget. After a call fails on every retry,
+  Gemini is paused for a few minutes instead of being tried again each tick; when Google says its daily quota
+  is gone, calls stop until it resets; and calls start at least 4 seconds apart. Each person can have 3 new
+  resumes read a day, so no one can spend everyone's budget by sending PDF after PDF
+  ([#131](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/131)).
 - Workday stopped answering some checks (429 Too Many Requests) when many of its boards came due at once. Workday
   limits a client across all its sites, so EarlyBird now makes at most one call a second to Workday as a whole, and
   after a 429 pauses all of it: 2 minutes, doubling while 429s continue, at most 10. A board that comes due during

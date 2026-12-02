@@ -38,7 +38,8 @@ public class LogoCards {
      * plain blue square (issue #100). DXC's outlined wordmark and HPE's tiny name don't read on a card (issue #110).
      * These get a name card.
      */
-    static final java.util.Set<String> NAME_ONLY = java.util.Set.of("nium.com", "pubmatic.com", "dxc.com", "hpe.com");
+    static final java.util.Set<String> NAME_ONLY = java.util.Set.of("nium.com", "pubmatic.com", "dxc.com", "hpe.com",
+            "alfalaval.com", "telusdigital.com");
 
     public static void main(String[] args) throws IOException {
         Path out = Path.of(args[2]);

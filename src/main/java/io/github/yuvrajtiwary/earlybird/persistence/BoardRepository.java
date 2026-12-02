@@ -91,10 +91,19 @@ public class BoardRepository {
     }
 
     /**
+     * Issue #155: never-checked Workday boards one tick may take on. All Workday calls share one slot a second, and
+     * a first check reads a whole India list plus a call per recent job, up to ~100 calls. More than one would hold
+     * the tick's few check slots for minutes and spend the calls Workday accepts on new boards, ahead of the regular
+     * checks of boards already watched.
+     */
+    public static final int WORKDAY_FIRST_CHECKS_PER_TICK = 1;
+
+    /**
      * Due boards: at most {@code limit} that have been checked before, plus at most {@code firstChecks} that never
      * have (issue #28), each group longest-waiting first. A first check downloads every job with its description,
      * so when discovery adds hundreds of boards at once they spread over many ticks, and boards already watched
-     * keep their places.
+     * keep their places. Of the never-checked boards, at most {@value #WORKDAY_FIRST_CHECKS_PER_TICK} is a Workday
+     * board (issue #155); the others wait their turn without taking places from other sources' new boards.
      */
     public List<Board> findDue(Instant now, int limit, int firstChecks) {
         return jdbc.sql("""
@@ -107,12 +116,20 @@ public class BoardRepository {
                         (select * from boards
                          where enabled and last_success_at is null
                            and (next_check_at is null or next_check_at <= :soon)
+                           and (source <> :workday or id in (
+                                select id from boards
+                                where enabled and last_success_at is null and source = :workday
+                                  and (next_check_at is null or next_check_at <= :soon)
+                                order by next_check_at nulls first, id
+                                limit :workdayFirstChecks))
                          order by next_check_at nulls first, id
                          limit :firstChecks)
                         """)
                 .param("soon", Sql.ts(now.plusSeconds(30)))
                 .param("limit", limit)
                 .param("firstChecks", firstChecks)
+                .param("workday", Sql.db(Source.WORKDAY))
+                .param("workdayFirstChecks", WORKDAY_FIRST_CHECKS_PER_TICK)
                 .query(BoardRepository::map)
                 .list();
     }

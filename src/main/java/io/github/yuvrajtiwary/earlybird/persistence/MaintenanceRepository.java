@@ -14,6 +14,11 @@ public class MaintenanceRepository {
         this.jdbc = jdbc;
     }
 
+    /** The database's size in bytes, which Supabase's free plan caps at 500 MB (issue #145). */
+    public long databaseBytes() {
+        return jdbc.sql("select pg_database_size(current_database())").query(Long.class).single();
+    }
+
     /** Postings closed before {@code before}; their tags and alerts go with them (foreign keys cascade). */
     public int deleteClosedPostings(Instant before) {
         return delete("delete from postings where closed_at < :t", before);

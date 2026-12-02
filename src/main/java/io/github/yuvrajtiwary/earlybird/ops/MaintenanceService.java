@@ -1,5 +1,6 @@
 package io.github.yuvrajtiwary.earlybird.ops;
 
+import io.github.yuvrajtiwary.earlybird.common.AdminAlerts;
 import io.github.yuvrajtiwary.earlybird.persistence.Board;
 import io.github.yuvrajtiwary.earlybird.persistence.BoardRepository;
 import io.github.yuvrajtiwary.earlybird.persistence.MaintenanceRepository;
@@ -20,6 +21,10 @@ import org.springframework.beans.factory.ObjectProvider;
  * catch-up of older open India jobs (issue #14).
  * Boards get disabled by failing 20 checks in a row (see BoardRepository); one that answers with jobs again is
  * re-enabled. Boards that stay dead stay off.
+ *
+ * <p>Issue #145: Supabase's free plan makes the database read-only past 500 MB. Above {@link #WARN_BYTES} the admin
+ * hears once a day; above {@link #SHRINK_BYTES} closed postings are kept {@link #CLOSED_POSTINGS_WHEN_FULL} instead of
+ * {@link #CLOSED_POSTINGS}, which frees the most room without touching an open job.
  */
 public class MaintenanceService {
 
@@ -32,6 +37,9 @@ public class MaintenanceService {
     static final Duration TICKS = Duration.ofDays(30);
     /** Same as the tagging worker's limit: older untagged postings are never tagged. */
     static final Duration UNTAGGED_DESCRIPTIONS = Duration.ofDays(7);
+    static final long WARN_BYTES = 400L * 1024 * 1024;
+    static final long SHRINK_BYTES = 450L * 1024 * 1024;
+    static final Duration CLOSED_POSTINGS_WHEN_FULL = Duration.ofDays(14);
 
     /** @param caughtUp older open India jobs given a description for tagging (issue #14) */
     public record Result(int closedPostings, int staleDescriptions, int alerts, int processedEvents,
@@ -42,20 +50,28 @@ public class MaintenanceService {
     private final ObjectProvider<JobSources> sources;
     private final ObjectProvider<CatchUp> catchUp;
     private final Clock clock;
+    private final ObjectProvider<AdminAlerts> admin;
 
     public MaintenanceService(MaintenanceRepository repository, BoardRepository boards,
-            ObjectProvider<JobSources> sources, ObjectProvider<CatchUp> catchUp, Clock clock) {
+            ObjectProvider<JobSources> sources, ObjectProvider<CatchUp> catchUp, Clock clock,
+            ObjectProvider<AdminAlerts> admin) {
         this.repository = repository;
         this.boards = boards;
         this.sources = sources;
         this.catchUp = catchUp;
         this.clock = clock;
+        this.admin = admin;
     }
 
     public Result run() {
         Instant now = clock.instant();
+        boolean full = repository.databaseBytes() > SHRINK_BYTES;
+        if (full) {
+            log.warn("The database is over {} MB: keeping closed postings {} days instead of {}",
+                    SHRINK_BYTES / (1024 * 1024), CLOSED_POSTINGS_WHEN_FULL.toDays(), CLOSED_POSTINGS.toDays());
+        }
         var result = new Result(
-                repository.deleteClosedPostings(now.minus(CLOSED_POSTINGS)),
+                repository.deleteClosedPostings(now.minus(full ? CLOSED_POSTINGS_WHEN_FULL : CLOSED_POSTINGS)),
                 repository.clearStaleDescriptions(now.minus(UNTAGGED_DESCRIPTIONS)),
                 repository.deleteAlerts(now.minus(ALERTS)),
                 repository.deleteProcessedEvents(now.minus(PROCESSED_EVENTS)),
@@ -64,7 +80,19 @@ public class MaintenanceService {
                 reEnableBoardsThatAnswer(now),
                 catchUp()); // after retention, so tonight's descriptions aren't cleared as stale
         log.info("Maintenance: {}", result);
+        warnIfLarge();
         return result;
+    }
+
+    private void warnIfLarge() {
+        long bytes = repository.databaseBytes();
+        AdminAlerts alerts = admin.getIfAvailable();
+        if (bytes > WARN_BYTES && alerts != null) {
+            alerts.notifyOncePerDay("database-size", "<b>The database is " + bytes / (1024 * 1024)
+                    + " MB</b> of the free plan's 500 MB, after tonight's cleanup. Past 500 MB Supabase makes it "
+                    + "read-only. Above " + SHRINK_BYTES / (1024 * 1024) + " MB, closed jobs are kept "
+                    + CLOSED_POSTINGS_WHEN_FULL.toDays() + " days instead of " + CLOSED_POSTINGS.toDays() + ".");
+        }
     }
 
     private int catchUp() {

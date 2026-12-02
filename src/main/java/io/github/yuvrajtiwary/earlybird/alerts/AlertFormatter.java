@@ -3,6 +3,7 @@ package io.github.yuvrajtiwary.earlybird.alerts;
 import static io.github.yuvrajtiwary.earlybird.common.Html.escape;
 
 import io.github.yuvrajtiwary.earlybird.common.Base62;
+import io.github.yuvrajtiwary.earlybird.common.Experience;
 import io.github.yuvrajtiwary.earlybird.common.PrepLink;
 import io.github.yuvrajtiwary.earlybird.persistence.AlertRepository.Delivery;
 import io.github.yuvrajtiwary.earlybird.persistence.AlertRepository.DigestItem;
@@ -67,7 +68,7 @@ public class AlertFormatter {
 
         List<String> facts = new ArrayList<>();
         facts.add(a.score() + "% match");
-        String years = years(d.minYears(), d.maxYears());
+        String years = Experience.years(d.minYears(), d.maxYears());
         if (years != null) {
             facts.add(years);
         }
@@ -179,13 +180,6 @@ public class AlertFormatter {
         return parts.isEmpty() ? "Location not stated" : String.join(" · ", parts);
     }
 
-    static String years(Double min, Double max) {
-        if (min == null) {
-            return max == null ? null : "up to " + fmt(max) + " yrs";
-        }
-        return max == null ? fmt(min) + "+ yrs" : fmt(min) + "–" + fmt(max) + " yrs";
-    }
-
     public static String ago(Instant then, Instant now) {
         long minutes = Math.max(0, Duration.between(then, now).toMinutes());
         if (minutes < 1) {
@@ -196,9 +190,5 @@ public class AlertFormatter {
         }
         long hours = minutes / 60;
         return hours < 48 ? hours + " h ago" : hours / 24 + " days ago";
-    }
-
-    private static String fmt(double years) {
-        return years == Math.floor(years) ? String.valueOf((long) years) : String.valueOf(years);
     }
 }

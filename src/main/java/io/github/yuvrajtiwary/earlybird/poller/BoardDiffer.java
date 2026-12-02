@@ -28,11 +28,24 @@ public final class BoardDiffer {
     /** Baseline jobs published within this window are still tagged, for "recent matches" and the digest. */
     static final Duration RECENT_BASELINE_WINDOW = Duration.ofHours(48);
 
+    /** A regular check finding more new jobs than this, and more than half its list, is a flood (issue #145). */
+    static final int FLOOD_NEW_JOBS = 100;
+
     private BoardDiffer() {}
 
     /** The first successful check of a board finds jobs that were already there: they are the baseline. */
     public static boolean isBaselineCheck(Board board) {
         return board.lastSuccessAt() == null;
+    }
+
+    /**
+     * Issue #145: a regular check that suddenly finds more than {@value #FLOOD_NEW_JOBS} new jobs, over half of what
+     * it listed, most likely saw the site change its job ids (a migration, a new ATS setup), not a hiring spree.
+     * Treated like a first check: only the jobs posted in the last {@link #RECENT_BASELINE_WINDOW} are described and
+     * announced, instead of one detail call per job and every one inserted as new.
+     */
+    public static boolean isFlood(int newJobs, int listed) {
+        return newJobs > FLOOD_NEW_JOBS && newJobs * 2 > listed;
     }
 
     /**

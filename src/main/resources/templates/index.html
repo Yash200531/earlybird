@@ -19,7 +19,8 @@
           class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg></a>
     </div>
     <div class="cta-row next">
-      <a class="button ghost" th:href="${fledglingUrl}"><svg class="icon" aria-hidden="true" focusable="false"><use
+      <a class="button ghost" th:href="${fledglingUrl}" target="_blank" rel="noopener"><svg class="icon"
+          aria-hidden="true" focusable="false"><use
           href="#i-mic"/></svg>Explore Fledgling<svg class="icon" aria-hidden="true" focusable="false"><use
           href="#i-out"/></svg></a>
     </div>
@@ -144,7 +145,7 @@
       </article>
       <article class="panel cell wide">
         <div class="mini mini-sources" aria-hidden="true">
-          <span>Greenhouse</span><span>Lever</span><span>Ashby</span><span>Keka</span><span>Workday</span><span>Eightfold</span>
+          <span>Greenhouse</span><span>Lever</span><span>Ashby</span><span>Keka</span><span>Workday</span><span>Eightfold</span><span>Oracle</span>
         </div>
         <h3><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-globe"/></svg>Straight from the
           source</h3>
@@ -178,7 +179,8 @@
       <li>
         <span class="step-number" aria-hidden="true">04</span>
         <h3>Practice the interview</h3>
-        <p>Run a free AI mock interview for that role on <a th:href="${fledglingUrl}">Fledgling</a>, before the real
+        <p>Run a free AI mock interview for that role on <a th:href="${fledglingUrl}" target="_blank"
+          rel="noopener">Fledgling</a>, before the real
           one.</p>
       </li>
     </ol>
@@ -197,9 +199,11 @@
         <li>A coaching plan at the end, with what to fix first</li>
       </ul>
       <div class="cta-row left">
-        <a class="button primary" th:href="${fledglingUrl}">Try a free mock interview<svg class="icon"
+        <a class="button primary" th:href="${fledglingUrl}" target="_blank" rel="noopener">Try a free mock
+          interview<svg class="icon"
             aria-hidden="true" focusable="false"><use href="#i-out"/></svg></a>
-        <a class="button ghost" th:href="${fledglingUrl + 'dashboard/new?type=system-design'}">A system design
+        <a class="button ghost" th:href="${fledglingUrl + 'dashboard/new?type=system-design'}" target="_blank"
+          rel="noopener">A system design
           round</a>
       </div>
     </div>

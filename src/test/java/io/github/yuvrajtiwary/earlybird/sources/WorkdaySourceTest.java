@@ -24,7 +24,9 @@ import io.github.yuvrajtiwary.earlybird.support.MutableClock;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,7 +45,9 @@ class WorkdaySourceTest {
     private static final String INDIA = "2fcb99c455831013ea52b82135ba3266";
     /** 15:30 IST on 2 December. */
     private static final Instant NOW = Instant.parse("2026-12-02T10:00:00Z");
-    private static final String TODAY = "full:2026-12-02";
+    /** The NVIDIA board's own day at {@link #NOW} (issue #155). */
+    private static final LocalDate DAY = WorkdaySource.fullListDay(TOKEN, NOW);
+    private static final String TODAY = "full:" + DAY;
 
     private WorkdaySource source;
 
@@ -116,11 +120,54 @@ class WorkdaySourceTest {
 
     @Test
     void aNewDayBringsAFullListAgain() {
-        FetchResult.Jobs listed = fetch("full:2026-12-01");
+        FetchResult.Jobs listed = fetch("full:" + DAY.minusDays(1));
 
         assertThat(listed.complete()).isTrue();
         assertThat(listed.etag()).isEqualTo(TODAY);
         assertThat(listed.jobs()).hasSize(21);
+    }
+
+    /**
+     * Issue #155: a day stored under the old rule (midnight IST for every board) can be later than the board's own
+     * day. The board then waits for its day to catch up, so the switch sends no burst of extra full lists.
+     */
+    @Test
+    void aDayLaterThanTheBoardsOwnBringsNoExtraFullList() {
+        fetch(null);
+        wm.resetRequests();
+        String stored = "full:" + DAY.plusDays(1);
+
+        FetchResult.Jobs listed = fetch(stored);
+
+        assertThat(listed.complete()).isFalse();
+        assertThat(listed.etag()).isEqualTo(stored);
+        wm.verify(1, postRequestedFor(urlPathEqualTo(API + "/jobs")));
+        assertThat(WorkdaySource.fullListDue(null, DAY)).isTrue();
+        assertThat(WorkdaySource.fullListDue("W/\"abc\"", DAY)).as("not ours").isTrue();
+        assertThat(WorkdaySource.fullListDue("full:yesterday", DAY)).as("unreadable").isTrue();
+    }
+
+    /**
+     * Issue #155: every board's day turns once every 24 hours, at its own minute, and the boards' days turn evenly
+     * across the hours, so their full lists don't all come due at once.
+     */
+    @Test
+    void eachBoardsDayTurnsOnceADayAndTheBoardsSpreadOverAllHours() {
+        assertThat(WorkdaySource.fullListDay(TOKEN, NOW.plus(Duration.ofDays(1)))).isEqualTo(DAY.plusDays(1));
+
+        int[] turnsPerHour = new int[24];
+        for (int i = 0; i < 2400; i++) {
+            String token = "tenant" + i + ".wd" + (i % 5 + 1) + ".Careers";
+            Instant midnightIst = Instant.parse("2026-12-02T18:30:00Z");
+            LocalDate before = WorkdaySource.fullListDay(token, midnightIst);
+            int hour = 0;
+            while (WorkdaySource.fullListDay(token, midnightIst.plus(Duration.ofHours(hour + 1))).equals(before)) {
+                hour++;
+            }
+            turnsPerHour[hour]++;
+        }
+        // 100 boards an hour on average: none empty and none crowded.
+        assertThat(Arrays.stream(turnsPerHour).boxed().toList()).allSatisfy(n -> assertThat(n).isBetween(50, 150));
     }
 
     @Test

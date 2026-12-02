@@ -56,7 +56,10 @@ jobs:
           test "$total" -gt 0 && test "$skipped" -eq 0
 
       - name: Docker image builds
-        run: docker build --tag earlybird:ci .
+        # From the jar verify just built: the image runs no Maven and downloads nothing (issue #153).
+        run: |
+          test -f target/earlybird.jar
+          docker build --tag earlybird:ci .
 
       - name: Docker image starts the application
         # Runs the image's real entrypoint, user and JVM flags. With no configuration the prod profile stops

@@ -48,8 +48,23 @@ class WebConfig {
      * themselves: this filter is created while the web server starts, before the settings may be bound.
      */
     @Bean
-    TrafficLimits trafficLimits(ObjectProvider<AdminAlerts> admin, ObjectProvider<MeterRegistry> meters) {
-        return new TrafficLimits(admin::getObject, meters::getObject, System::nanoTime);
+    TrafficLimits trafficLimits(ObjectProvider<AdminAlerts> admin, ObjectProvider<MeterRegistry> meters,
+            ObjectProvider<OutboundBudget> outbound) {
+        return new TrafficLimits(admin::getObject, meters::getObject, outbound::getObject, System::nanoTime);
+    }
+
+    /** Issue #143: the web layer's bytes today, against a daily budget. */
+    @Bean
+    OutboundBudget outboundBudget() {
+        return new OutboundBudget(Clock.systemUTC());
+    }
+
+    /** Counts every response's bytes, after compression, into the budget. */
+    @Bean
+    org.springframework.boot.web.server.WebServerFactoryCustomizer<
+            org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory> outboundBytes(
+            ObjectProvider<OutboundBudget> budget) {
+        return factory -> factory.addContextValves(new OutboundBytesValve(budget.getObject()));
     }
 
     /**

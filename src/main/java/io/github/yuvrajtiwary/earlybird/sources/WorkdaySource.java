@@ -6,11 +6,13 @@ import io.github.yuvrajtiwary.earlybird.persistence.Source;
 import io.github.yuvrajtiwary.earlybird.poller.CatchUp;
 import io.github.yuvrajtiwary.earlybird.sources.SourceException.Kind;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -20,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.CRC32;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -43,9 +46,10 @@ import tools.jackson.databind.ObjectMapper;
  *   <li><b>A regular check reads only the newest jobs</b>: pages until one holds a job posted
  *       {@value #RECENT_DAYS}+ days ago, usually one page of about 2 KB gzipped. It says the list is partial, so
  *       nothing is closed from it.
- *   <li><b>One full India list a day</b> (IST), and on a board's first check, of at most {@value #MAX_PAGES_FULL}
+ *   <li><b>One full India list a day</b>, and on a board's first check, of at most {@value #MAX_PAGES_FULL}
  *       pages, which notices closed jobs. Workday has no ETag, so the board's etag column keeps
- *       {@code full:<day>} to remember it.
+ *       {@code full:<day>} to remember it. Each board's day starts at its own minute of the IST day (issue #155),
+ *       so the boards' full lists are spread over 24 hours, not all due at midnight IST; see {@link #fullListDay}.
  *   <li><b>Descriptions</b> come one detail call per new job, about 3 KB, never for the whole list.
  * </ul>
  *
@@ -65,7 +69,7 @@ public final class WorkdaySource implements JobSource {
     static final int PAGE_SIZE = 20;
     /**
      * A regular check stops at the page holding a job posted this many days ago or more. Boards are checked at
-     * least every 30 minutes, so anything new since the last check is "Posted Today" or, across midnight,
+     * least every 45 minutes, so anything new since the last check is "Posted Today" or, across midnight,
      * "Posted Yesterday"; 2 leaves a day's margin for the site's own time zone.
      */
     static final int RECENT_DAYS = 2;
@@ -74,6 +78,7 @@ public final class WorkdaySource implements JobSource {
     static final int MAX_PAGES_FULL = 50;
     static final String FULL_LIST_MARK = "full:";
     static final ZoneId IST = ZoneId.of("Asia/Kolkata");
+    private static final int MINUTES_PER_DAY = 24 * 60;
     /** The least time between two Workday calls, to any site. */
     static final Duration GAP = Duration.ofSeconds(1);
     /** No calls this long after a 429; doubled for each further 429 in a row. */
@@ -139,15 +144,15 @@ public final class WorkdaySource implements JobSource {
         String base = base(site);
         URI list = URI.create(base + "/wday/cxs/" + site.tenant() + "/" + site.name() + "/jobs");
         Instant now = clock.instant();
-        String today = FULL_LIST_MARK + LocalDate.ofInstant(now, IST);
-        boolean full = !today.equals(etag);
+        LocalDate day = fullListDay(token, now);
+        boolean full = fullListDue(etag, day);
 
         Map<String, List<String>> india = full ? null : indiaFilters.get(token);
         if (india == null) {
             india = indiaFilter(page(list, Map.of(), 0).path("facets"));
             indiaFilters.put(token, india);
         }
-        String nextEtag = full ? today : etag;
+        String nextEtag = full ? FULL_LIST_MARK + day : etag;
         if (india.isEmpty()) {
             return new FetchResult.Jobs(List.of(), nextEtag, true);
         }
@@ -181,6 +186,35 @@ public final class WorkdaySource implements JobSource {
             }
         }
         return new FetchResult.Jobs(jobs, nextEtag, complete);
+    }
+
+    /**
+     * The day a board's full list belongs to (issue #155). A board's day starts at its own minute of the IST day,
+     * taken from its token, so it turns once every 24 hours, and the boards' days turn evenly across all 24 hours.
+     * With one shared midnight, every Workday board's full list came due in the same ~45 minutes, a burst of hundreds
+     * of calls that Workday answered with 429s.
+     */
+    static LocalDate fullListDay(String token, Instant now) {
+        CRC32 crc = new CRC32(); // spreads look-alike tokens (acme.wd1.Careers, acme2.wd1.Careers) evenly
+        crc.update(token.getBytes(StandardCharsets.UTF_8));
+        long offset = crc.getValue() % MINUTES_PER_DAY;
+        return LocalDate.ofInstant(now.minus(Duration.ofMinutes(offset)), IST);
+    }
+
+    /**
+     * Whether a board is due a full list: never listed in full, or last listed on an earlier day than its current
+     * one. A stored day later than the board's day was written under the old midnight rule, and the board waits for
+     * its own day to pass it, so switching rules sends no burst of extra full lists.
+     */
+    static boolean fullListDue(String etag, LocalDate day) {
+        if (etag == null || !etag.startsWith(FULL_LIST_MARK)) {
+            return true;
+        }
+        try {
+            return LocalDate.parse(etag.substring(FULL_LIST_MARK.length())).isBefore(day);
+        } catch (DateTimeParseException unreadable) {
+            return true;
+        }
     }
 
     /** One detail call per job without a description; a job that's gone by now is left out. */
