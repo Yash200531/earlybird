@@ -1,8 +1,6 @@
 package io.github.yuvrajtiwary.earlybird.poller;
 
 import io.github.yuvrajtiwary.earlybird.common.Ids;
-import io.github.yuvrajtiwary.earlybird.common.AdminAlerts;
-import io.github.yuvrajtiwary.earlybird.common.Html;
 import io.github.yuvrajtiwary.earlybird.config.ConditionalOnRole;
 import io.github.yuvrajtiwary.earlybird.config.Role;
 import io.github.yuvrajtiwary.earlybird.events.EventBus;
@@ -66,10 +64,9 @@ public class BoardChecker {
     private final TransactionTemplate transaction;
     private final Clock clock;
     private final MeterRegistry meters;
-    private final AdminAlerts admin;
 
     public BoardChecker(JobSources sources, BoardRepository boards, PostingRepository postings, EventBus bus,
-            TransactionTemplate transaction, Clock clock, MeterRegistry meters, AdminAlerts admin) {
+            TransactionTemplate transaction, Clock clock, MeterRegistry meters) {
         this.sources = sources;
         this.boards = boards;
         this.postings = postings;
@@ -77,31 +74,29 @@ public class BoardChecker {
         this.transaction = transaction;
         this.clock = clock;
         this.meters = meters;
-        this.admin = admin;
     }
 
-    /** After recording a failure: if it was the 20th in a row, the board is now off; tell the admin. */
+    /**
+     * After recording a failure: if it was the 20th in a row, the board is now off. Issue #114: that goes to the log
+     * only. One company's board going quiet is routine, and a Telegram message about it read like EarlyBird failing.
+     */
     private void failed(Board board, boolean disabled, String error) {
         if (disabled) {
-            log.warn("Board {} ({} {}) disabled after {} failed checks in a row", board.id(), board.source(),
-                    board.token(), BoardRepository.DISABLE_AFTER_FAILURES);
-            admin.notifyOncePerDay("board-disabled:" + board.id(), disabledNotice(board, error));
+            log.warn(disabledMessage(board, error));
         }
     }
 
     /**
-     * Issue #108: says plainly that one company's board went quiet, not that EarlyBird failed. A 404 almost always
-     * means the company moved or closed its board, so the fix is to drop it from the seed list.
+     * Which board stopped and why (issue #108). A 404 almost always means the company moved or closed its board, so
+     * the fix is to drop it from the seed list.
      */
-    static String disabledNotice(Board board, String error) {
+    static String disabledMessage(Board board, String error) {
         String why = String.valueOf(error);
-        return "<b>Stopped checking " + Html.escape(board.company()) + "'s job board</b>\n"
-                + "It answered with an error " + BoardRepository.DISABLE_AFTER_FAILURES + " times in a row: <code>"
-                + Html.escape(why) + "</code> (" + board.source().name().toLowerCase(Locale.ROOT) + " "
-                + Html.escape(board.token()) + ").\n"
+        return "Stopped checking " + board.company() + "'s job board (board " + board.id() + ", "
+                + board.source().name().toLowerCase(Locale.ROOT) + " " + board.token() + ") after "
+                + BoardRepository.DISABLE_AFTER_FAILURES + " failed checks in a row: " + why + ". "
                 + (why.startsWith("404") ? "A 404 usually means the company moved or closed the board. " : "")
-                + "Alerts and every other board carry on as usual. Maintenance retries this one every night and "
-                + "turns it back on if it answers with jobs.";
+                + "Maintenance retries it every night and turns it back on if it answers with jobs.";
     }
 
     public BoardCheckResult check(Board board) {
