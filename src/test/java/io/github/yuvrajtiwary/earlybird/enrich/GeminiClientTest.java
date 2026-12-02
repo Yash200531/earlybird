@@ -16,10 +16,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import io.github.yuvrajtiwary.earlybird.enrich.GeminiException.Kind;
 import io.github.yuvrajtiwary.earlybird.support.Fixtures;
+import io.github.yuvrajtiwary.earlybird.support.MutableClock;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -149,5 +151,91 @@ class GeminiClientTest {
 
         assertThatThrownBy(() -> client.generateJson(REQUEST))
                 .isInstanceOfSatisfying(GeminiException.class, e -> assertThat(e.kind()).isEqualTo(Kind.BAD_OUTPUT));
+    }
+
+    // Issue #131: every attempt spends the budget, so calls that can't succeed aren't sent.
+
+    private GeminiClient clientAt(MutableClock clock, CountingBudget counting, Duration gap) {
+        return new GeminiClient(JsonMapper.builder().build(), counting, new SimpleMeterRegistry(),
+                URI.create(wm.baseUrl()), KEY, "gemini-test", List.of(Duration.ZERO), Duration.ofMillis(50),
+                Duration.ofSeconds(5), clock, gap);
+    }
+
+    private static void assertFails(Runnable call, Kind kind) {
+        assertThatThrownBy(call::run).isInstanceOfSatisfying(GeminiException.class,
+                e -> assertThat(e.kind()).isEqualTo(kind));
+    }
+
+    @Test
+    void aCallThatFailsEveryAttemptPausesGeminiWithoutSpendingMore() {
+        MutableClock clock = new MutableClock(Instant.parse("2026-12-02T12:00:00Z"));
+        CountingBudget counting = new CountingBudget(100);
+        GeminiClient pausing = clientAt(clock, counting, Duration.ZERO);
+        wm.stubFor(post(urlEqualTo(PATH)).atPriority(1).willReturn(aResponse().withStatus(503).withBody("{}")));
+
+        assertFails(() -> pausing.generateJson(REQUEST), Kind.UNAVAILABLE); // three attempts, three calls spent
+        assertFails(() -> pausing.generateJson(REQUEST), Kind.UNAVAILABLE); // paused: nothing sent or spent
+        wm.verify(GeminiClient.MAX_ATTEMPTS, postRequestedFor(urlEqualTo(PATH)));
+        assertThat(counting.used).hasValue(GeminiClient.MAX_ATTEMPTS);
+
+        clock.advance(GeminiClient.PAUSE);
+        assertFails(() -> pausing.generateJson(REQUEST), Kind.UNAVAILABLE); // still failing: the pause doubles
+        clock.advance(GeminiClient.PAUSE);
+        assertFails(() -> pausing.generateJson(REQUEST), Kind.UNAVAILABLE);
+        assertThat(counting.used).hasValue(2 * GeminiClient.MAX_ATTEMPTS);
+
+        clock.advance(GeminiClient.PAUSE);
+        wm.removeStub(wm.getStubMappings().stream().filter(m -> Integer.valueOf(1).equals(m.getPriority()))
+                .findFirst().orElseThrow());
+        wm.stubFor(post(urlEqualTo(PATH)).willReturn(okJson(Fixtures.read("gemini/resume-response.json"))));
+        assertThat(pausing.generateJson(REQUEST).has("skills")).isTrue(); // answered: the pause is over
+        assertThat(counting.used).hasValue(2 * GeminiClient.MAX_ATTEMPTS + 1);
+    }
+
+    @Test
+    void googlesDailyQuotaStopsEveryCallUntilItResets() {
+        MutableClock clock = new MutableClock(Instant.now());
+        CountingBudget counting = new CountingBudget(100);
+        GeminiClient client = clientAt(clock, counting, Duration.ZERO);
+        // As Google answers once the free tier's daily requests are gone.
+        wm.stubFor(post(urlEqualTo(PATH)).atPriority(1).willReturn(aResponse().withStatus(429).withBody("""
+                {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "You exceeded your current quota.",
+                  "details": [{"@type": "type.googleapis.com/google.rpc.QuotaFailure", "violations": [
+                    {"quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",
+                     "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]},
+                    {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "0.01s"}]}}""")));
+
+        assertFails(() -> client.generateJson(REQUEST), Kind.BUDGET_EXHAUSTED); // not retried
+        assertFails(() -> client.generateJson(REQUEST), Kind.BUDGET_EXHAUSTED); // not sent
+        wm.verify(1, postRequestedFor(urlEqualTo(PATH)));
+        assertThat(counting.used).hasValue(1);
+
+        clock.advance(Duration.between(clock.instant(), counting.nextReset()));
+        wm.removeStub(wm.getStubMappings().stream().filter(m -> Integer.valueOf(1).equals(m.getPriority()))
+                .findFirst().orElseThrow());
+        wm.stubFor(post(urlEqualTo(PATH)).willReturn(okJson(Fixtures.read("gemini/resume-response.json"))));
+        assertThat(client.generateJson(REQUEST).has("skills")).isTrue();
+    }
+
+    @Test
+    void aPerMinuteQuotaIsOnlyRetried() {
+        JsonNode perMinute = JsonMapper.builder().build().readTree("""
+                {"error": {"details": [{"@type": "type.googleapis.com/google.rpc.QuotaFailure", "violations": [
+                  {"quotaId": "GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}]}]}}""");
+        assertThat(GeminiClient.dailyQuotaUsedUp(perMinute)).isFalse();
+        assertThat(GeminiClient.dailyQuotaUsedUp(JsonMapper.builder().build().readTree("{}"))).isFalse();
+    }
+
+    @Test
+    void callsStartAtLeastTheGapApart() {
+        wm.stubFor(post(urlEqualTo(PATH)).willReturn(okJson(Fixtures.read("gemini/resume-response.json"))));
+        GeminiClient paced = clientAt(new MutableClock(Instant.now()), new CountingBudget(100), Duration.ofMillis(400));
+        long start = System.nanoTime();
+
+        paced.generateJson(REQUEST);
+        paced.generateJson(REQUEST);
+        paced.generateJson(REQUEST);
+
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isGreaterThanOrEqualTo(Duration.ofMillis(800));
     }
 }
