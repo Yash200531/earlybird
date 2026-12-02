@@ -67,6 +67,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   rest of the tick, so alerts can take up to about half a minute longer. It also leaves the day's last 20
   Gemini calls for reading new users' resumes
   ([#129](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/129)).
+- The home page says up front what EarlyBird is: every job comes from the company's own careers page, so it's
+  real and the link opens the company's application, never a repost, and it's free with no ads
+  ([#127](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/127)).
 - Gemini's daily calls go only to jobs that could reach someone: in India or remote, a tech role, and not senior.
   About 9 in 10 new postings are none of those and get keyword tags instead, and a call now carries up to 15 jobs.
   The nightly catch-up uses Gemini only while more than 100 of the day's calls are left, so new jobs keep theirs.
