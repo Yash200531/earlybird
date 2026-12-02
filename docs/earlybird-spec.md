@@ -153,7 +153,7 @@ Rules:
 | `POST /internal/maintenance` | `CRON_TZ=Asia/Kolkata 30 3 * * *` | Retention cleanup, re-validate boards, disable dead boards, catch-up of older open India jobs |
 
 - All three verify the QStash signature: the `Upstash-Signature` header is a JWT signed with HS256. Accept it if it validates against either the current or the next signing key. Check the issuer, that the subject equals this endpoint's URL, `exp`/`nbf`, and the body-hash claim. Follow QStash's docs for the exact claim names. Invalid or missing → 401.
-- Take a lock, respond `202 Accepted` immediately, and do the work on a background executor. If the lock is already held (overlapping call), return 202 with "skipped". Lock: Redis `SET NX PX`, falling back to a Postgres advisory lock.
+- Take a lock, respond `202 Accepted` immediately, and do the work on a background executor. If the lock is already held (overlapping call), return 202 with "skipped". Lock: Redis `SET NX PX`, falling back to a Postgres advisory lock. *Changed on 2026-12-02 (issue #137): the app releases the locks of runs still going when it shuts down. A deploy during a tick used to leave the tick's lock for its whole 10-minute lease, and the new instance skipped every tick until then (13:30 to 13:40 UTC that day).*
 - Local development: `SCHEDULER_MODE=internal` runs the same jobs with Spring `@Scheduled`. Production uses `external`.
 - Budget: 480 + 1 + 1 messages a day plus retries, within QStash's free 1,000.
 

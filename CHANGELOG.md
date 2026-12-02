@@ -98,6 +98,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   [#106](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/106)).
 
 ### Fixed
+- A deploy or restart during a tick no longer stops job checks for 10 minutes: the app gives back its job locks
+  when it shuts down, so the next instance checks boards at its next turn
+  ([#137](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/137)).
 - Gemini calls that can't succeed no longer use up the day's budget. After a call fails on every retry,
   Gemini is paused for a few minutes instead of being tried again each tick; when Google says its daily quota
   is gone, calls stop until it resets; and calls start at least 4 seconds apart. Each person can have 3 new
