@@ -161,6 +161,9 @@ Read-only and no login, in the bot's navy and alpenglow look. The only JavaScrip
 **Limits (issue #56).** The service runs on Render's free plan, which suspends it past 5 GB of outbound traffic a month. So:
 - **Per address:** pages and the API allow a burst of 60, then 1 a second. Card and logo images allow a burst of 30, then 1 every 10 seconds. Over that: `429` with `Retry-After`. Telegram's preview fetcher, which downloads each new card and logo, skips the image limit but counts toward the daily budget, so a burst of alerts keeps its logos.
 - **Everyone together:** about 20,000 page views and 500 images a day, with bursts on top. Past that: `503`, and the admin is told once a day.
+- **Bytes (issue #143):** Tomcat counts what each response really sends, after compression, and the website gets 40 MB a UTC day (at most about 1.2 GB a month, beside the job checks' share of the 5 GB). Past it: `503` until midnight UTC. Normal traffic is a few MB a day.
+- **Database (issue #143):** the website runs at most 2 database queries at once, so a burst of different `/live` searches can't take the connections the job checks need. Another waits up to 2 seconds, else `503`; cached pages never wait.
+- **Request bodies (issue #143):** over 1 MB is refused with `413` on every path, before the webhook or a job endpoint reads it.
 - **Never limited:** Telegram's webhook, `/internal/*` and `/actuator/*`.
 - **Logo tiles:** the small company logos in job lists (`/logos/mini/`, about 3 KB each, issue #94) count as pages, not images. A list shows up to 50 of them at once, which the image limits would refuse on a first visit.
 - **Caching:** versioned images are cached for a year (`immutable`), and the stylesheet for a day.
