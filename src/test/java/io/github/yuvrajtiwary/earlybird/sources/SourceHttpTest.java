@@ -194,6 +194,42 @@ class SourceHttpTest {
                 .isInstanceOfSatisfying(SourceException.class, e -> assertThat(e.kind()).isEqualTo(Kind.NOT_FOUND));
     }
 
+    /** Issue #118: a site that expects a session gets its cookie back; other sites never see one. */
+    @Test
+    void onlyTheCookieKeepingClientSendsCookiesBack() {
+        wm.stubFor(get(urlEqualTo("/first")).willReturn(okJson("{}").withHeader("Set-Cookie", "_vs=abc; Path=/")));
+        wm.stubFor(get(urlEqualTo("/second")).willReturn(okJson("{}")));
+
+        SourceHttp session = TestHttp.fast().withCookies();
+        session.get(uri("/first"), null, SourceHttpTest::asString);
+        session.get(uri("/second"), null, SourceHttpTest::asString);
+        wm.verify(getRequestedFor(urlEqualTo("/second")).withHeader("Cookie", containing("_vs=abc")));
+
+        wm.resetRequests();
+        http.get(uri("/first"), null, SourceHttpTest::asString);
+        http.get(uri("/second"), null, SourceHttpTest::asString);
+        wm.verify(getRequestedFor(urlEqualTo("/second")).withoutHeader("Cookie"));
+    }
+
+    /** Microsoft's session cookie is set for its parent domain, which Java's own policy turns away (issue #118). */
+    @Test
+    void aParentDomainsCookieIsKeptAndSentBackToTheSameSite() throws Exception {
+        var cookies = new java.net.CookieManager(null, SourceHttp.SAME_SITE);
+        URI robots = URI.create("https://apply.careers.microsoft.com/robots.txt");
+        cookies.put(robots, java.util.Map.of("Set-Cookie", java.util.List.of(
+                "_vs=abc; Domain=microsoft.com; Expires=Thu, 02 Dec 2027 04:03:12 GMT; Secure; HttpOnly; Path=/",
+                "_vscid=def; Domain=apply.careers.microsoft.com; Secure; HttpOnly; Path=/",
+                "evil=1; Domain=example.com; Path=/",
+                "tld=1; Domain=com; Path=/")));
+
+        var sent = cookies.get(URI.create("https://apply.careers.microsoft.com/api/pcsx/search"), java.util.Map.of());
+
+        assertThat(String.join("; ", sent.getOrDefault("Cookie", java.util.List.of())))
+                .contains("_vs=abc", "_vscid=def").doesNotContain("evil", "tld");
+        assertThat(cookies.get(URI.create("https://example.com/"), java.util.Map.of()).getOrDefault("Cookie",
+                java.util.List.of())).isEmpty();
+    }
+
     @Test
     void parsesRetryAfterInEitherFormat() {
         assertThat(SourceHttp.parseRetryAfter("30")).isEqualTo(Duration.ofSeconds(30));
