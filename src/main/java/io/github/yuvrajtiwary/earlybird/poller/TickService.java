@@ -26,8 +26,8 @@ import org.springframework.stereotype.Service;
  * One poller tick: plan how often each board is checked ({@link CheckPlanner}), check the boards that are due
  * (failing boards back off; at most {@value #MAX_BOARDS_PER_TICK}, longest-waiting first, plus a few never-checked
  * boards, see {@link BoardRepository#findDue(Instant, int, int)}), record the outcome, tell
- * the admin if ticks keep failing or many boards do, then run the outbox relay, which publishes events that didn't
- * reach the bus earlier.
+ * the admin if ticks keep failing (and log it if many boards do), then run the outbox relay, which publishes events
+ * that didn't reach the bus earlier.
  * Boards are checked in parallel on virtual threads, at most {@value #MAX_CONCURRENT_BOARDS} at a time. Each check
  * needs a database connection, and the pool has 5 (spec section 10) shared with tagging, matching, delivery and
  * the website, so the tick leaves 2 for them. With 8 at a time, the first production ticks on 0.1 CPU ran the pool
@@ -45,9 +45,12 @@ public class TickService {
     public static final int MAX_BOARDS_PER_TICK = 300;
     /** A tick still running this long after it started is an orphan of a process that died (issue #7). */
     static final Duration ORPHANED_AFTER = Duration.ofMinutes(10);
-    /** Spec 3.11: the admin hears about 3 failed ticks in a row, or more than 20% of boards failing. */
+    /**
+     * Spec 3.11: the admin hears about 3 failed ticks in a row. More than 20% of boards failing is only logged (issue
+     * #114): companies' boards fail for their own reasons, and /admin lists them on request.
+     */
     static final int FAILED_TICKS_ALERT = 3;
-    static final double FAILING_BOARDS_ALERT = 0.20;
+    static final double FAILING_BOARDS_WARNING = 0.20;
 
     public record TickSummary(
             long tickId,
@@ -132,9 +135,8 @@ public class TickService {
         }
         List<Board> enabled = boards.findEnabled();
         long failing = enabled.stream().filter(b -> b.consecutiveFailures() > 0).count();
-        if (!enabled.isEmpty() && failing > FAILING_BOARDS_ALERT * enabled.size()) {
-            admin.notifyOncePerDay("boards-failing", failing + " of " + enabled.size()
-                    + " boards are failing (over 20%). /admin has details.");
+        if (!enabled.isEmpty() && failing > FAILING_BOARDS_WARNING * enabled.size()) {
+            log.warn("{} of {} boards are failing (over 20%); /admin has details", failing, enabled.size());
         }
     }
 
