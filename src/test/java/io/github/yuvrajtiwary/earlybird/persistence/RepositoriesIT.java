@@ -13,6 +13,7 @@ import io.github.yuvrajtiwary.earlybird.poller.CatchUp;
 import io.github.yuvrajtiwary.earlybird.support.IntegrationTest;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -513,6 +514,33 @@ class RepositoriesIT {
         assertThat(due).filteredOn(b -> b.lastSuccessAt() == null).hasSize(2);
         assertThat(boards.findDue(Instant.now(), 300, 300)).filteredOn(b -> b.lastSuccessAt() == null)
                 .hasSizeGreaterThanOrEqualTo(3);
+    }
+
+    /**
+     * Issue #155: a Workday first check is up to ~100 calls at one a second, so a tick takes on at most one
+     * never-checked Workday board; other sources' never-checked boards keep their places.
+     */
+    @Test
+    void aTickTakesAtMostOneNeverCheckedWorkdayBoard() {
+        List<Long> mine = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            String token = "acme" + i + "-" + UUID.randomUUID() + ".wd1.Careers";
+            assertThat(boards.insertIfAbsent(Source.WORKDAY, token, "Acme")).isTrue();
+            mine.add(boards.find(Source.WORKDAY, token).orElseThrow().id());
+        }
+        Board greenhouse = newBoard();
+        mine.add(greenhouse.id());
+        try {
+            List<Board> firsts = boards.findDue(Instant.now(), 300, 300).stream()
+                    .filter(b -> b.lastSuccessAt() == null).toList();
+
+            assertThat(firsts).filteredOn(b -> b.source() == Source.WORKDAY)
+                    .hasSize(BoardRepository.WORKDAY_FIRST_CHECKS_PER_TICK);
+            assertThat(firsts).extracting(Board::id).contains(greenhouse.id());
+        } finally {
+            // Other ITs run ticks against this database; these boards point nowhere.
+            jdbc.sql("update boards set enabled = false where id in (:ids)").param("ids", mine).update();
+        }
     }
 
     /** Issue #18: one tick checks at most so many boards, those waiting longest first. */

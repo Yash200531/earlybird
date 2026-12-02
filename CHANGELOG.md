@@ -109,6 +109,10 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   [#106](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/106)).
 
 ### Fixed
+- Workday's daily full lists no longer all come due at midnight IST, a burst that Workday, which rate-limits
+  EarlyBird's server, answered with 429s: each board's comes at its own time of day. A tick takes on at most one
+  new Workday board, so the 198 added in #149 phase in without crowding out the boards already watched
+  ([#155](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/155)).
 - CI and deploys no longer go red when Maven Central rate-limits GitHub's runners: the jar is built once with
   Maven's cache and the Docker image only packages it, and logging in to the image registry is retried
   ([#153](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/153)).
