@@ -15,6 +15,10 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 ## [Unreleased]
 
 ### Added
+- 12 more employers that post SDE 1 and fresher roles in India: Qualcomm, Vodafone, Lam Research and Ericsson,
+  whose careers sites run on Eightfold like Microsoft's (about 1,040 open India jobs between them), and the Indian
+  startups Chalo, Truemeds, Kuku FM, Teachmint, WorkIndia, Gameberry Labs, Niyo and Adda247 on Keka
+  ([#135](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/135)).
 - The website has its own icon: the pink sun with the bird crossing it, in the browser tab and on a phone's home
   screen. Before, the tab showed Netlify's logo on earlybirdjobs.netlify.app and a blank page elsewhere
   ([#60](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/60)).

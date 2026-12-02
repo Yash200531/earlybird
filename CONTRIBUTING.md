@@ -87,7 +87,7 @@ Board discovery (issue #28) adds most companies by itself: once a month it propo
 1. Find the company's board on Greenhouse, Lever, Ashby, Keka, Workday or Eightfold. The token is the part of the
    board URL after the host, or the Keka subdomain. For Workday it's `{tenant}.{wdN}.{site}` from
    `https://{tenant}.{wdN}.myworkdayjobs.com/{site}`, e.g. `nvidia.wd5.NVIDIAExternalCareerSite`. For Eightfold it's
-   the careers site's host, e.g. `apply.careers.microsoft.com`.
+   the careers site's host, e.g. `apply.careers.microsoft.com`, or `vodafone.eightfold.ai` on Eightfold's own hosting.
 2. Add a row to `src/main/resources/boards/seed-boards.csv` (`source,token,domain,company`), keeping the file sorted
    by company.
 3. Check it answers:
