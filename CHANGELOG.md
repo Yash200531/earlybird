@@ -15,6 +15,10 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 ## [Unreleased]
 
 ### Added
+- Microsoft's India jobs: its careers site runs on Eightfold, which is now a sixth job source. Microsoft had 189
+  open India jobs on 2026-12-02 and posts about a dozen a day, many of them SDE roles. Like Workday, a regular check
+  reads only the newest jobs and one full list a day notices closed ones
+  ([#118](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/118)).
 - Workday is a fifth job source, and 150 MNCs and their India tech centres that post there are watched: NVIDIA,
   Walmart, Salesforce, Cisco, Intel, Visa, Mastercard, PayPal, Adobe, Wells Fargo, Morgan Stanley and more, with
   over 10,000 open India jobs between them. MNCs post most SDE1 and fresher roles in India, and the startup platforms
