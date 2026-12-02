@@ -63,6 +63,10 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   ([#100](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/100)).
 
 ### Changed
+- Gemini tags a tick's new jobs in one call instead of two or three: the tagger waits up to 45 seconds for the
+  rest of the tick, so alerts can take up to about half a minute longer. It also leaves the day's last 20
+  Gemini calls for reading new users' resumes
+  ([#129](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/129)).
 - Gemini's daily calls go only to jobs that could reach someone: in India or remote, a tech role, and not senior.
   About 9 in 10 new postings are none of those and get keyword tags instead, and a call now carries up to 15 jobs.
   The nightly catch-up uses Gemini only while more than 100 of the day's calls are left, so new jobs keep theirs.

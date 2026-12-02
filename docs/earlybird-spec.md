@@ -214,7 +214,7 @@ One `JobSource` implementation per source.
 
 ### 3.7 Tagging jobs with Gemini (enricher)
 
-- Consumes `eb.jobs.discovered.v1`. Batches up to 15 postings or 10 seconds, whichever comes first, into one Gemini call, then publishes `eb.jobs.enriched.v1`.
+- Consumes `eb.jobs.discovered.v1`. Batches up to 15 postings or 10 seconds, whichever comes first, into one Gemini call, then publishes `eb.jobs.enriched.v1`. *Changed on 2026-12-02 (issue #129): the worker waits up to 45 seconds after the first new posting, for up to 45 postings, because a tick's board checks take 30–45 seconds and find new jobs throughout. With 10 seconds, 29 ticks needed 39 calls at about 1.2 postings a call. Alerts wait at most about 35 seconds longer. Tagging also leaves the day's last 20 calls to resume parsing, which shares the budget, and keyword-tags instead.*
 - Input per posting: id, title, company, location_raw, and the description with HTML stripped, cut to 2,500 characters.
 - JSON output with a response schema, temperature 0. Output per posting:
   - `id`
