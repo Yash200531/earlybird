@@ -63,6 +63,10 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   ([#100](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/100)).
 
 ### Changed
+- Gemini tags a tick's new jobs in one call instead of two or three: the tagger waits up to 45 seconds for the
+  rest of the tick, so alerts can take up to about half a minute longer. It also leaves the day's last 20
+  Gemini calls for reading new users' resumes
+  ([#129](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/129)).
 - The home page says up front what EarlyBird is: every job comes from the company's own careers page, so it's
   real and the link opens the company's application, never a repost, and it's free with no ads
   ([#127](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/127)).
