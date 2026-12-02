@@ -1,4 +1,4 @@
-# Only what the build needs: never secrets, build output or Git history.
+# Only what the build needs: never secrets, Git history or build output other than the jar.
 .env
 .env.*
 *.pem
@@ -7,7 +7,9 @@
 *.p12
 *.jks
 secrets/
-target/
+target/*
+# ...except the jar CI or deploy built just before the image (issue #153).
+!target/earlybird.jar
 .git/
 .github/
 .idea/

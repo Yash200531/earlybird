@@ -45,14 +45,37 @@ jobs:
         with:
           ref: ${{ env.SHA }}
 
+      # The jar is built here, with Maven's dependency cache, and the image only packages it (issue #153): building it
+      # inside Docker downloaded every dependency from Maven Central again, which rate-limits GitHub's runners (#49).
+      # CI ran the tests on this commit before this workflow started.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Build the jar
+        run: |
+          for pause in 30 60 none; do
+            ./mvnw -B -ntp -q -DskipTests package && exit 0
+            [ "$pause" = none ] && exit 1
+            echo "Maven failed; trying again in $pause s"; sleep "$pause"
+          done
+
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
 
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Log in to GitHub's container registry
+        # Retried: ghcr.io sometimes drops the connection (EOF), which failed the deploy of 3c85583 (issue #153).
+        env:
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for pause in 15 30 60 none; do
+            echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin && exit 0
+            [ "$pause" = none ] && exit 1
+            echo "Registry login failed; trying again in $pause s"; sleep "$pause"
+          done
 
       - name: Build and push (amd64 + arm64)
         uses: docker/build-push-action@v7
@@ -150,12 +173,17 @@ jobs:
       - uses: docker/setup-buildx-action@v4
         if: steps.version.outputs.new == 'true'
 
-      - uses: docker/login-action@v4
+      - name: Log in to GitHub's container registry
         if: steps.version.outputs.new == 'true'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for pause in 15 30 60 none; do
+            echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin && exit 0
+            [ "$pause" = none ] && exit 1
+            echo "Registry login failed; trying again in $pause s"; sleep "$pause"
+          done
 
       - name: Tag the deployed image with the version
         if: steps.version.outputs.new == 'true'

@@ -538,7 +538,7 @@ earlybird/
 ## 10. Docker, Kubernetes, Terraform and CI/CD
 
 **Dockerfile**
-- Multi-stage. Build stage: `eclipse-temurin:25-jdk` with the Maven wrapper and cached dependencies. Extract the Spring Boot layers.
+- Multi-stage. Build stage: `eclipse-temurin:25-jdk` with the Maven wrapper and cached dependencies. Extract the Spring Boot layers. *Changed on 2026-12-02 (issue #153): the jar is built before the image, outside Docker, by the CI or deploy step with `setup-java`'s Maven cache, and the image only extracts its layers. Building it inside Docker downloaded every dependency from Maven Central again on each GitHub runner, and Central's rate limits turned CI and deploys red (issue #49). Logging in to ghcr.io is retried, since it sometimes drops the connection.*
 - Runtime: `eclipse-temurin:25-jre`, run as a non-root user, with the `JAVA_TOOL_OPTIONS` from section 4 and bound to `$PORT`.
 - Build for linux/amd64 (Render) and linux/arm64 (Oracle Arm later).
 - Optional (Block 12): a JDK AOT cache or CDS training run to cut startup time. Measure startup before and after.
