@@ -335,6 +335,24 @@ class RepositoriesIT {
         assertThat(boards.findDue(now)).extracting(Board::id).contains(board.id());
     }
 
+    /** Issue #124: a board its source didn't ask, during a pause after a 429, waits for the pause and nothing else. */
+    @Test
+    void aDeferredBoardIsDueWhenThePauseEndsAndKeepsItsFailureCount() {
+        Board board = newBoard();
+        Instant now = Instant.parse("2026-11-27T08:00:00Z");
+        boards.recordFailure(board.id(), now, "429 Too Many Requests");
+        Board failedOnce = boards.findById(board.id()).orElseThrow();
+
+        boards.recordDeferred(board.id(), now.plusSeconds(90));
+
+        Board deferred = boards.findById(board.id()).orElseThrow();
+        assertThat(deferred.nextCheckAt()).isEqualTo(now.plusSeconds(90));
+        assertThat(deferred.consecutiveFailures()).isEqualTo(1);
+        assertThat(deferred.lastError()).isEqualTo("429 Too Many Requests");
+        assertThat(deferred.lastCheckedAt()).isEqualTo(failedOnce.lastCheckedAt());
+        assertThat(deferred.enabled()).isTrue();
+    }
+
     /** A board checked at :05 is due again at the next tick at :00, not the one after. */
     @Test
     void aBoardIsDueUpTo30SecondsEarly() {

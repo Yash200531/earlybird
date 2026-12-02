@@ -99,6 +99,16 @@ public class BoardChecker {
                 + "Maintenance retries it every night and turns it back on if it answers with jobs.";
     }
 
+    /**
+     * Issue #124: the source paused its calls after a 429 (on any of its sites), so this board wasn't asked. It is
+     * due again when the pause ends, with no failure counted: one 429 used to put every board that came due during
+     * the pause into backoff, though none of them had done anything wrong.
+     */
+    private BoardCheckResult deferred(Board board, Instant now, SourceException e) {
+        boards.recordDeferred(board.id(), now.plus(e.retryAfter() == null ? Duration.ZERO : e.retryAfter()));
+        return BoardCheckResult.deferred(board, e.getMessage());
+    }
+
     public BoardCheckResult check(Board board) {
         BoardCheckResult result = doCheck(board);
         meters.counter("earlybird.boards.checked",
@@ -116,6 +126,9 @@ public class BoardChecker {
         try {
             fetched = source.fetch(board.token(), baseline ? null : board.etag(), baseline);
         } catch (SourceException e) {
+            if (e.kind() == SourceException.Kind.DEFERRED) {
+                return deferred(board, now, e);
+            }
             failed(board, boards.recordFailure(board.id(), now, e.getMessage()), e.getMessage());
             return BoardCheckResult.failed(board, e.getMessage());
         }
@@ -143,6 +156,9 @@ public class BoardChecker {
                 fresh = source.describe(board.token(), fresh);
             } catch (SourceException e) {
                 // Nothing written yet, so next tick sees these jobs as new again and retries.
+                if (e.kind() == SourceException.Kind.DEFERRED) {
+                    return deferred(board, now, e);
+                }
                 failed(board, boards.recordFailure(board.id(), now, "describing new jobs: " + e.getMessage()), e.getMessage());
                 return BoardCheckResult.failed(board, e.getMessage());
             }

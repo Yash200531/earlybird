@@ -104,6 +104,8 @@ public class TickService {
         int failed = (int) results.stream().filter(BoardCheckResult::failed).count();
         int unchanged = (int) results.stream()
                 .filter(r -> r.outcome() == BoardCheckResult.Outcome.NOT_MODIFIED).count();
+        int deferred = (int) results.stream()
+                .filter(r -> r.outcome() == BoardCheckResult.Outcome.DEFERRED).count();
         int newPostings = results.stream().mapToInt(BoardCheckResult::newPostings).sum();
         int closed = results.stream().mapToInt(BoardCheckResult::closedPostings).sum();
         TickRepository.Status status = failed == 0 ? TickRepository.Status.OK
@@ -116,8 +118,9 @@ public class TickService {
 
         var summary = new TickSummary(tickId, results.size(), failed, unchanged, newPostings, closed,
                 Duration.between(started, finished), status);
-        log.info("Tick {}: {} boards ({} unchanged, {} failed), {} new postings, {} closed, {} ms",
-                tickId, summary.boardsChecked(), unchanged, failed, newPostings, closed, summary.took().toMillis());
+        log.info("Tick {}: {} boards ({} unchanged, {} failed, {} waiting out a source's pause), {} new postings, "
+                + "{} closed, {} ms", tickId, summary.boardsChecked(), unchanged, failed, deferred, newPostings, closed,
+                summary.took().toMillis());
         alertIfUnhealthy();
         try {
             relay.run();

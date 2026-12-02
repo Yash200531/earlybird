@@ -248,6 +248,17 @@ public class BoardRepository {
     }
 
     /**
+     * The check wasn't made: its source is pausing after a 429 until {@code until} (issue #124). The board is due
+     * again then. Its failure count, last error and last check stay as they were, since nothing was asked.
+     */
+    public void recordDeferred(long id, Instant until) {
+        jdbc.sql("update boards set next_check_at = :until where id = :id")
+                .param("until", Sql.ts(until))
+                .param("id", id)
+                .update();
+    }
+
+    /**
      * The check failed (HTTP error, timeout, unreadable response). Backoff: the n-th failure in a row waits
      * interval × 2^(n-1), at most an hour (3, 6, 12, 24, 48, 60 min…); the 20th in a row disables the board.
      *

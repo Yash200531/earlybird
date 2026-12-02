@@ -20,7 +20,12 @@ public class SourceException extends RuntimeException {
         /** Any other 4xx. */
         HTTP_ERROR(false),
         /** 200 but not the JSON we expected, or too large. */
-        BAD_RESPONSE(false);
+        BAD_RESPONSE(false),
+        /**
+         * Not sent: the source is pausing its calls because the platform asked it to slow down (issue #124). It's
+         * not the board's fault, so it isn't a failed check. {@link #retryAfter()} says when the pause ends.
+         */
+        DEFERRED(false);
 
         private final boolean retryable;
 

@@ -16,7 +16,9 @@ public record BoardCheckResult(
         /** 0 jobs from a board that had many; ignored this time, counted as a failure. */
         SUSPICIOUS_EMPTY,
         /** Couldn't read the board. */
-        FAILED;
+        FAILED,
+        /** Not checked: its source is pausing after a 429 (issue #124). Rescheduled, not counted as a failure. */
+        DEFERRED;
 
         /** Metric tag value. */
         public String tag() {
@@ -42,5 +44,9 @@ public record BoardCheckResult(
 
     static BoardCheckResult failed(Board board, String error) {
         return new BoardCheckResult(board.id(), board.source(), Outcome.FAILED, 0, 0, 0, error);
+    }
+
+    static BoardCheckResult deferred(Board board, String why) {
+        return new BoardCheckResult(board.id(), board.source(), Outcome.DEFERRED, 0, 0, 0, why);
     }
 }

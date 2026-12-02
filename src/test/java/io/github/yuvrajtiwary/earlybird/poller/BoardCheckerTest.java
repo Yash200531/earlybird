@@ -1,13 +1,40 @@
 package io.github.yuvrajtiwary.earlybird.poller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import io.github.yuvrajtiwary.earlybird.events.EventBus;
 import io.github.yuvrajtiwary.earlybird.persistence.Board;
+import io.github.yuvrajtiwary.earlybird.persistence.BoardRepository;
+import io.github.yuvrajtiwary.earlybird.persistence.PostingRepository;
 import io.github.yuvrajtiwary.earlybird.persistence.Source;
+import io.github.yuvrajtiwary.earlybird.sources.JobSource;
+import io.github.yuvrajtiwary.earlybird.sources.JobSource.FetchResult;
+import io.github.yuvrajtiwary.earlybird.sources.JobSources;
+import io.github.yuvrajtiwary.earlybird.sources.SourceException;
+import io.github.yuvrajtiwary.earlybird.sources.SourceException.Kind;
+import io.github.yuvrajtiwary.earlybird.sources.SourceJob;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class BoardCheckerTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-02T10:30:00Z");
 
     private static Board board(String company, String token) {
         return new Board(9, Source.ASHBY, token, company, false, 180, Instant.EPOCH, Instant.EPOCH, Instant.EPOCH, 20,
@@ -30,5 +57,52 @@ class BoardCheckerTest {
         assertThat(BoardChecker.disabledMessage(board("Acme", "acme"), "timed out after 20 s"))
                 .contains(": timed out after 20 s.").doesNotContain("moved or closed");
         assertThat(BoardChecker.disabledMessage(board("Acme", "acme"), null)).contains(": null.");
+    }
+
+    // Issue #124: a call the source didn't send, because it is pausing after a 429, isn't a failed check.
+
+    private final JobSources sources = mock(JobSources.class);
+    private final JobSource workday = mock(JobSource.class);
+    private final BoardRepository boards = mock(BoardRepository.class);
+    private final PostingRepository postings = mock(PostingRepository.class);
+    private final TransactionTemplate transaction = mock(TransactionTemplate.class);
+    private final BoardChecker checker = new BoardChecker(sources, boards, postings, mock(EventBus.class),
+            transaction, Clock.fixed(NOW, ZoneOffset.UTC), new SimpleMeterRegistry());
+    /** A Workday board checked before, so not a baseline, that failed once already with a real 429. */
+    private final Board checkedBefore = new Board(7, Source.WORKDAY, "acme.wd1.Careers", "Acme", true, 720, NOW,
+            NOW.minusSeconds(720), NOW.minusSeconds(1440), 1, "429 Too Many Requests", 30, Instant.EPOCH, 0,
+            "full:2026-12-02");
+    private final SourceException paused = new SourceException(Kind.DEFERRED, 0, Duration.ofSeconds(90),
+            "Workday is pausing after a 429; not sent", null);
+
+    @Test
+    void aBoardWhoseSourceIsPausingWaitsForThePauseWithoutAFailure() {
+        when(sources.get(Source.WORKDAY)).thenReturn(workday);
+        when(workday.fetch(anyString(), any(), anyBoolean())).thenThrow(paused);
+
+        BoardCheckResult result = checker.check(checkedBefore);
+
+        assertThat(result.outcome()).isEqualTo(BoardCheckResult.Outcome.DEFERRED);
+        assertThat(result.failed()).isFalse();
+        verify(boards).recordDeferred(7, NOW.plusSeconds(90));
+        verify(boards, never()).recordFailure(anyLong(), any(), any());
+    }
+
+    @Test
+    void aPauseWhileDescribingNewJobsDefersTheBoardAndWritesNothing() {
+        when(sources.get(Source.WORKDAY)).thenReturn(workday);
+        SourceJob fresh = new SourceJob("R1", "Software Engineer", "https://acme/job/R1", "Pune, India", List.of(),
+                NOW, null);
+        when(workday.fetch(anyString(), any(), anyBoolean()))
+                .thenReturn(new FetchResult.Jobs(List.of(fresh), "full:2026-12-02", false));
+        when(postings.findExternalIds(anyLong(), anyList())).thenReturn(Set.of());
+        when(workday.describe(anyString(), anyList())).thenThrow(paused);
+
+        BoardCheckResult result = checker.check(checkedBefore);
+
+        assertThat(result.outcome()).isEqualTo(BoardCheckResult.Outcome.DEFERRED);
+        verify(boards).recordDeferred(7, NOW.plusSeconds(90));
+        verify(boards, never()).recordFailure(anyLong(), any(), any());
+        verify(transaction, never()).execute(any()); // nothing written: the jobs stay new for the next check
     }
 }
