@@ -98,6 +98,11 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   [#106](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/106)).
 
 ### Fixed
+- Guards against abuse of shared resources: the in-memory rate limiter forgets buckets once they're full again, so
+  a flood of throwaway Telegram accounts can't grow memory forever; Redis stops at 15,000 commands a day and
+  falls back until the next, within Upstash's free month; and a PDF stuck parsing is abandoned after 20 seconds
+  instead of holding up everyone's resumes
+  ([#141](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/141)).
 - A deploy or restart during a tick no longer stops job checks for 10 minutes: the app gives back its job locks
   when it shuts down, so the next instance checks boards at its next turn
   ([#137](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/137)).
