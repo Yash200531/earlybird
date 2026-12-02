@@ -97,4 +97,24 @@ class TokenBucketRateLimiterTest {
         assertThatThrownBy(() -> new Bandwidth(0, 1)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new Bandwidth(1, 0)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    /** Issue #141: buckets that are full again are dropped, so a flood of one-off keys can't grow memory forever. */
+    @Test
+    void bucketsThatAreFullAgainAreDroppedWithoutChangingAnyLimit() {
+        Bandwidth perUser = new Bandwidth(30, 0.5); // the bot's per-user limit: full again 2 s after one use
+        Bandwidth resumes = new Bandwidth(3, 3 / 86_400.0); // three a day
+        for (int user = 0; user < 1_000; user++) {
+            limiter.tryAcquire("bot:cmd:" + user, perUser);
+        }
+        for (int i = 0; i < 3; i++) {
+            limiter.tryAcquire("bot:resumes:7", resumes);
+        }
+        assertThat(limiter.size()).isEqualTo(1_001);
+
+        clock.advance(TokenBucketRateLimiter.SWEEP_EVERY);
+        limiter.tryAcquire("bot:cmd:new", perUser); // a call after ten minutes sweeps
+
+        assertThat(limiter.size()).as("the new bucket and the resume limit, not yet full").isEqualTo(2);
+        assertThat(limiter.tryAcquire("bot:resumes:7", resumes)).as("its limit still holds").isPositive();
+    }
 }
