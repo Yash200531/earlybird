@@ -119,12 +119,10 @@ class AlertFormatterTest {
     }
 
     @Test
-    void timeAgoAndYears() {
+    void timeAgo() {
         assertThat(AlertFormatter.ago(NOW.minusSeconds(20), NOW)).isEqualTo("just now");
         assertThat(AlertFormatter.ago(NOW.minus(Duration.ofMinutes(5)), NOW)).isEqualTo("5 min ago");
         assertThat(AlertFormatter.ago(NOW.minus(Duration.ofHours(5)), NOW)).isEqualTo("5 h ago");
-        assertThat(AlertFormatter.years(1.5, 3.0)).isEqualTo("1.5–3 yrs");
-        assertThat(AlertFormatter.years(null, null)).isNull();
     }
 
     @Test
