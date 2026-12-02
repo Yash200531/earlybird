@@ -2,6 +2,7 @@ package io.github.yuvrajtiwary.earlybird.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import org.springframework.ui.ExtendedModelMap;
 import org.thymeleaf.context.Context;
@@ -104,10 +105,31 @@ class WebControllerTest {
         String html = engine().process("index", context);
 
         assertThat(html).contains("<span class=\"accent\">before everyone else.</span></h1>",
-                        "<a class=\"button ghost\" href=\"" + WebController.FLEDGLING + "\">", "Explore Fledgling")
+                        "<a class=\"button ghost\" href=\"" + WebController.FLEDGLING + "\" target=\"_blank\"", "Explore Fledgling")
                 .doesNotContain("<em class=\"accent\"", "Every alert now comes with", "Jump into the live feed",
                         "Why it reached you", "teams like these", "/img/cloud/");
         assertThat(html.indexOf("Explore Fledgling")).isGreaterThan(html.indexOf("Browse live jobs"))
                 .isLessThan(html.indexOf("class=\"assurances\""));
+    }
+
+    /** Issue #133: Fledgling opens in a new tab, so EarlyBird keeps its place; EarlyBird's own links don't. */
+    @Test
+    void fledglingLinksOpenInANewTab() {
+        var context = new Context();
+        context.setVariable("home", new PublicData.Home(763, 40, 12, "1.2 min", 3283));
+        context.setVariable("latest", java.util.List.of());
+        context.setVariable("telegramUrl", "https://t.me/EarlyBirdJobsBot");
+        context.setVariable("fledglingUrl", WebController.FLEDGLING);
+        context.setVariable("githubUrl", WebController.GITHUB);
+
+        var page = Jsoup.parse(engine().process("index", context));
+
+        var fledgling = page.select("a[href^=" + WebController.FLEDGLING + "]");
+        assertThat(fledgling).hasSizeGreaterThanOrEqualTo(8) // nav, hero, section, footer
+                .allSatisfy(a -> {
+                    assertThat(a.attr("target")).as(a.text()).isEqualTo("_blank");
+                    assertThat(a.attr("rel")).as(a.text()).contains("noopener");
+                });
+        assertThat(page.select("a[href^=/]")).isNotEmpty().allSatisfy(a -> assertThat(a.attr("target")).isEmpty());
     }
 }
