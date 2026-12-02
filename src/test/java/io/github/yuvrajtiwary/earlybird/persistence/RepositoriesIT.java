@@ -253,7 +253,14 @@ class RepositoriesIT {
     }
 
     @Autowired GeminiUsageRepository geminiUsage;
+    @Autowired MaintenanceRepository maintenance;
     @Autowired OpsStatsRepository opsStats;
+
+    /** Issue #145: the nightly job reads the database's size to keep it under the free plan's 500 MB. */
+    @Test
+    void theDatabaseKnowsItsSize() {
+        assertThat(maintenance.databaseBytes()).isBetween(1L, 500L * 1024 * 1024);
+    }
 
     @Test
     void theGeminiCounterStopsAtTheCapAtomically() {
