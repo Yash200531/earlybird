@@ -86,12 +86,19 @@ public class ResumeAnalyzer {
         Thread thread;
         try {
             thread = Thread.ofVirtual().name("pdf-text").start(() -> {
+                String result = null;
+                Throwable failure = null;
                 try {
-                    text.complete(reader.read(pdf));
+                    result = reader.read(pdf);
                 } catch (Throwable e) {
-                    text.completeExceptionally(e);
+                    failure = e;
                 } finally {
-                    reading.release(); // only when it really ends
+                    reading.release(); // only when it really ends, and before the caller hears, so the next PDF can go
+                }
+                if (failure == null) {
+                    text.complete(result);
+                } else {
+                    text.completeExceptionally(failure);
                 }
             });
         } catch (RuntimeException e) {

@@ -116,4 +116,14 @@ class ResumeAnalyzerTest {
         }
         assertThat(facts).isNotNull();
     }
+
+    /** One resume after another is never turned away as busy: the turn is back before the first answer arrives. */
+    @Test
+    void resumesOneAfterAnotherAreNeverBusy() throws Exception {
+        ResumeAnalyzer quick = new ResumeAnalyzer(parser,
+                pdf -> "Java developer with Spring Boot, SQL and three years of backend work", Duration.ofSeconds(5));
+        for (int i = 0; i < 200; i++) {
+            assertThat(quick.analyze(new byte[1]).skills()).contains("Java");
+        }
+    }
 }
