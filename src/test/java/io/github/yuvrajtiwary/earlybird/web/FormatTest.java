@@ -38,6 +38,8 @@ class FormatTest {
     void tagsReadLikeTheAlert() {
         assertThat(Format.tags("new_grad", "hybrid", 0.0, 2.0)).isEqualTo("New grad · Hybrid · 0–2 yrs");
         assertThat(Format.tags("unknown", "remote", 1.5, null)).isEqualTo("Remote · 1.5+ yrs");
+        assertThat(Format.tags("mid", "hybrid", 2.0, 2.0)).isEqualTo("Mid · Hybrid · 2 yrs");
+        assertThat(Format.tags(null, null, null, 3.0)).isEqualTo("up to 3 yrs");
         assertThat(Format.tags(null, null, null, null)).isEmpty();
     }
 
