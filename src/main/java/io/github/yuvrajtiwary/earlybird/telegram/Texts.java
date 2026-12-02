@@ -12,6 +12,7 @@ import io.github.yuvrajtiwary.earlybird.profiles.LocationChoice;
 import io.github.yuvrajtiwary.earlybird.profiles.ProfileService;
 import io.github.yuvrajtiwary.earlybird.profiles.ResumeAnalyzer.ResumeException;
 import io.github.yuvrajtiwary.earlybird.profiles.ResumeFacts;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -356,6 +357,13 @@ final class Texts {
     /** Another resume is being read and this one waited its turn too long (issue #56). */
     static String resumeBusy() {
         return "Lots of resumes are being read right now. Please send yours again in a minute.";
+    }
+
+    /** This person has sent several new resumes today (issue #131); {@code wait} until the next can be read. */
+    static String resumeLimit(Duration wait) {
+        long hours = Math.max(1, (wait.toMinutes() + 59) / 60);
+        return "You've sent a few new resumes today, so I'll read the next one in about " + hours
+                + (hours == 1 ? " hour" : " hours") + ". The skills from your last one stay as they are.";
     }
 
     static String finishSetupFirst() {

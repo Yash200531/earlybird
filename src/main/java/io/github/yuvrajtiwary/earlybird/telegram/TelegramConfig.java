@@ -74,8 +74,8 @@ class TelegramConfig {
 
         @Bean
         ResumeUpload resumeUpload(TelegramApi api, SessionStore sessions, ProfileService profiles,
-                ResumeAnalyzer analyzer, ProfileFlows flows, Cards cards) {
-            return new ResumeUpload(api, sessions, profiles, analyzer, flows, cards);
+                ResumeAnalyzer analyzer, ProfileFlows flows, Cards cards, RateLimiter rateLimiter) {
+            return new ResumeUpload(api, sessions, profiles, analyzer, flows, cards, rateLimiter);
         }
 
         @Bean
