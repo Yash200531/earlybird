@@ -18,6 +18,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
+import java.util.function.Function;
+import java.util.function.LongSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -45,6 +47,12 @@ public class TickService {
     public static final int MAX_BOARDS_PER_TICK = 300;
     /** A tick still running this long after it started is an orphan of a process that died (issue #7). */
     static final Duration ORPHANED_AFTER = Duration.ofMinutes(10);
+    /**
+     * Issue #149: after this long a tick starts no new board checks; those it didn't reach stay due and go first next
+     * tick. Normal ticks take about 35 s, but new boards' first checks (a whole list plus a call per recent job, at
+     * Workday's one call a second) could otherwise run a tick past its 10-minute lock and overlap the next.
+     */
+    static final Duration TIME_BUDGET = Duration.ofSeconds(150);
     /**
      * Spec 3.11: the admin hears about 3 failed ticks in a row. More than 20% of boards failing is only logged (issue
      * #114): companies' boards fail for their own reasons, and /admin lists them on request.
@@ -118,7 +126,7 @@ public class TickService {
 
         var summary = new TickSummary(tickId, results.size(), failed, unchanged, newPostings, closed,
                 Duration.between(started, finished), status);
-        log.info("Tick {}: {} boards ({} unchanged, {} failed, {} waiting out a source's pause), {} new postings, "
+        log.info("Tick {}: {} boards ({} unchanged, {} failed, {} deferred to a later tick), {} new postings, "
                 + "{} closed, {} ms", tickId, summary.boardsChecked(), unchanged, failed, deferred, newPostings, closed,
                 summary.took().toMillis());
         alertIfUnhealthy();
@@ -144,13 +152,25 @@ public class TickService {
     }
 
     private List<BoardCheckResult> checkAll(List<Board> enabled) {
+        return checkWithin(enabled, checker::check, System::nanoTime, System.nanoTime() + TIME_BUDGET.toNanos());
+    }
+
+    /**
+     * Checks the boards, {@value #MAX_CONCURRENT_BOARDS} at a time. A board whose turn comes after
+     * {@code deadlineNanos} isn't checked: it's deferred, still due, for the next tick.
+     */
+    static List<BoardCheckResult> checkWithin(List<Board> enabled, Function<Board, BoardCheckResult> check,
+            LongSupplier nanoTime, long deadlineNanos) {
         Semaphore slots = new Semaphore(MAX_CONCURRENT_BOARDS);
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             List<Future<BoardCheckResult>> futures = enabled.stream()
                     .map(board -> executor.submit(() -> {
                         slots.acquire();
                         try {
-                            return checker.check(board);
+                            if (nanoTime.getAsLong() - deadlineNanos > 0) {
+                                return BoardCheckResult.deferred(board, "the tick ran out of time");
+                            }
+                            return check.apply(board);
                         } catch (RuntimeException e) {
                             log.error("Board {} ({} {}) crashed the check", board.id(), board.source(), board.token(), e);
                             return BoardCheckResult.failed(board, e.toString());

@@ -97,13 +97,14 @@ class CheckPlannerTest {
     }
 
     @Test
-    void quietBoardsAreStillCheckedEveryThirtyMinutesWhenThereAreTooManyForTheBudget() {
-        add(ASHBY, 3000, false);
+    void quietBoardsAreStillCheckedAtTheSlowestIntervalWhenThereAreTooManyForTheBudget() {
+        add(ASHBY, 6000, false);
 
         CheckPlanner.Plan plan = CheckPlanner.plan(boards, 3000);
 
         assertThat(plan.intervals().values()).containsOnly(CheckPlanner.MAX_INTERVAL_S);
-        assertThat(plan.checksPerHour()).isEqualTo(6000.0); // over budget: the planner logs a warning
+        assertThat(plan.checksPerHour()).isCloseTo(6000 * 3600.0 / CheckPlanner.MAX_INTERVAL_S,
+                org.assertj.core.data.Offset.offset(0.01)); // over budget: the planner logs a warning
     }
 
     @Test

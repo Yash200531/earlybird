@@ -15,6 +15,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 ## [Unreleased]
 
 ### Added
+- 213 more MNCs and their India tech centres, from their own careers sites: UKG, Blackstone, Cloudflare, Genpact,
+  UPS, GE Vernova, Hitachi, LSEG, PwC, NTT DATA, Nike, Red Hat and 201 more, about 14,890 open India jobs
+  ([#149](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/149)).
 - Oracle Recruiting Cloud is a seventh job source, so EarlyBird now reads 22 more employers' own careers sites:
   Oracle, Honeywell, American Express, Texas Instruments, Nokia, BNY, Emerson, Cummins, Zensar and more, about
   2,390 open India jobs on 2026-12-02 ([#150](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/150)).
@@ -70,6 +73,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   ([#100](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/100)).
 
 ### Changed
+- With over 1,150 boards, quiet ones may be checked every 45 minutes instead of 30 so the hourly check budget
+  holds, and a tick stops starting new board checks after 150 seconds, leaving the rest for the next tick
+  ([#149](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/149)).
 - Every job on the website shows its company: a job whose company has no logo shows the company's name in the
   same white tile, instead of a role icon ([#147](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/147)).
 - Fledgling links on the website open in a new tab, so EarlyBird keeps your place in the job list and its filters
@@ -103,6 +109,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   [#106](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/106)).
 
 ### Fixed
+- Greenhouse jobs whose location only says "In-Office" or "Hybrid" take their place from the board's posting
+  location field, so Cloudflare's Bengaluru jobs count as India
+  ([#149](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/149)).
 - A job board that suddenly lists hundreds of "new" jobs (a site that changed its ids) is stored like a first
   check instead of describing and announcing each one, and the database is kept under the free plan's 500 MB
   ([#145](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/145)).
