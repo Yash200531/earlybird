@@ -1,0 +1,59 @@
+{
+  "status": 200,
+  "error": {
+    "message": "",
+    "body": ""
+  },
+  "data": {
+    "positions": [
+      {
+        "id": 1970393557041943,
+        "displayJobId": "200062340",
+        "name": "Senior Product Manager",
+        "locations": [
+          "India, Uttar Pradesh, Noida"
+        ],
+        "standardizedLocations": [
+          "Noida, UP, IN"
+        ],
+        "postedTs": 1796106256,
+        "department": "Product Management",
+        "creationTs": 1792143373,
+        "workLocationOption": "onsite",
+        "positionUrl": "/careers/job/1970393557041943"
+      },
+      {
+        "id": 1970393557096844,
+        "displayJobId": "200068889",
+        "name": "Senior Technical Program Manager, Region Design",
+        "locations": [
+          "Singapore, Singapore, Singapore",
+          "Japan, Tokyo-to, Tokyo",
+          "India, Telangana, Hyderabad",
+          "Australia, New South Wales, Sydney"
+        ],
+        "standardizedLocations": [
+          "SG",
+          "Tokyo, Tokyo, JP",
+          "Hyderabad, TS, IN",
+          "Sydney, NSW, AU"
+        ],
+        "postedTs": 1796103661,
+        "department": "Technical Program Management",
+        "creationTs": 1795641844,
+        "workLocationOption": "onsite",
+        "positionUrl": "/careers/job/1970393557096844"
+      }
+    ],
+    "count": 12,
+    "sortBy": "timestamp",
+    "appliedFilters": {
+      "includeRemote": [
+        "1"
+      ],
+      "includeRelocation": [
+        "0"
+      ]
+    }
+  }
+}

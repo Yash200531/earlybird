@@ -4,12 +4,16 @@ import io.github.yuvrajtiwary.earlybird.sources.SourceException.Kind;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.CookieHandler;
+import java.net.CookieManager;
+import java.net.CookiePolicy;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
@@ -34,6 +38,7 @@ import tools.jackson.core.JacksonException;
  *   <li>POST with a JSON body for platforms whose list is a search (Workday, issue #110), with the same rules.
  *   <li>5xx and network errors are retried twice within the tick; 404 and 429 are not.
  *   <li>Bodies over {@value #MAX_BODY_BYTES} bytes are rejected, so a broken endpoint can't exhaust memory.
+ *   <li>No cookies, except from {@link #withCookies()}, for sites that expect a session (Eightfold, issue #118).
  * </ul>
  */
 public final class SourceHttp {
@@ -54,6 +59,9 @@ public final class SourceHttp {
     }
 
     private final RestClient client;
+    private final String userAgent;
+    private final Duration connectTimeout;
+    private final Duration readTimeout;
     private final List<Duration> retryBackoff;
     private final Map<String, Semaphore> permitsByHost = new ConcurrentHashMap<>();
 
@@ -62,10 +70,18 @@ public final class SourceHttp {
     }
 
     SourceHttp(String userAgent, Duration connectTimeout, Duration readTimeout, List<Duration> retryBackoff) {
-        HttpClient jdk = HttpClient.newBuilder()
+        this(userAgent, connectTimeout, readTimeout, retryBackoff, null);
+    }
+
+    private SourceHttp(String userAgent, Duration connectTimeout, Duration readTimeout, List<Duration> retryBackoff,
+            CookieHandler cookies) {
+        HttpClient.Builder builder = HttpClient.newBuilder()
                 .connectTimeout(connectTimeout)
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .build();
+                .followRedirects(HttpClient.Redirect.NORMAL);
+        if (cookies != null) {
+            builder.cookieHandler(cookies);
+        }
+        HttpClient jdk = builder.build();
         var factory = new JdkClientHttpRequestFactory(jdk);
         factory.setReadTimeout(readTimeout);
         factory.enableCompression(true);
@@ -73,8 +89,38 @@ public final class SourceHttp {
                 .requestFactory(factory)
                 .defaultHeader(HttpHeaders.USER_AGENT, userAgent)
                 .build();
+        this.userAgent = userAgent;
+        this.connectTimeout = connectTimeout;
+        this.readTimeout = readTimeout;
         this.retryBackoff = List.copyOf(retryBackoff);
     }
+
+    /**
+     * A client like this one that keeps the cookies sites set, in memory, and sends them back to the same site, as a
+     * browser would. For career sites that expect a session: Microsoft's answered a first request without its cookie
+     * with 429 (issue #118). Its own per-host limits apply, separate from this client's.
+     */
+    public SourceHttp withCookies() {
+        return new SourceHttp(userAgent, connectTimeout, readTimeout, retryBackoff, new CookieManager(null, SAME_SITE));
+    }
+
+    /**
+     * Accepts a cookie for the host that set it or a parent domain of it, as browsers do (RFC 6265). Java's
+     * {@code ACCEPT_ORIGINAL_SERVER} follows the older RFC 2965 and turns away {@code Domain=microsoft.com} from
+     * {@code apply.careers.microsoft.com}, which is exactly the session cookie Microsoft's API wants. A bare top-level
+     * domain ({@code Domain=com}) is never accepted. A host-only cookie on a dotless host such as localhost arrives
+     * with the domain {@code localhost.local}, which {@link CookieManager} gives it.
+     */
+    static final CookiePolicy SAME_SITE = (uri, cookie) -> {
+        String host = uri.getHost();
+        String domain = cookie.getDomain();
+        if (host == null || domain == null) {
+            return false;
+        }
+        String h = host.toLowerCase(Locale.ROOT);
+        String d = (domain.startsWith(".") ? domain.substring(1) : domain).toLowerCase(Locale.ROOT);
+        return d.equals(h) || d.equals(h + ".local") || (d.indexOf('.') > 0 && h.endsWith("." + d));
+    };
 
     /**
      * {@code EarlyBirdBot/1.0 (+url)} so board operators can see who we are. A localhost base URL tells them

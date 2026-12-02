@@ -1,4 +1,5 @@
-# EarlyBird seed boards: companies that hire in India or remotely, on Greenhouse, Lever, Ashby, Keka or Workday.
+# EarlyBird seed boards: companies that hire in India or remotely, on Greenhouse, Lever, Ashby, Keka, Workday or
+# Eightfold.
 # Loaded at startup (insert-if-absent). Check with: java -jar app.jar --validate-boards
 source,token,domain,company
 ashby,1password,1password.com,1Password
@@ -636,3 +637,5 @@ workday,wk.wd3.External,wolterskluwer.com,Wolters Kluwer
 workday,workday.wd5.Workday,workday.com,Workday
 workday,zebra.wd501.Zebra_careers,zebra.com,Zebra Technologies
 workday,zendesk.wd1.zendesk,zendesk.com,Zendesk
+# Issue #118: Microsoft's careers site runs on Eightfold; 189 open India jobs on 2026-12-02.
+eightfold,apply.careers.microsoft.com,microsoft.com,Microsoft

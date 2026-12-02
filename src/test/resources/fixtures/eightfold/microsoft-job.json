@@ -1,0 +1,39 @@
+{
+  "status": 200,
+  "error": {
+    "message": "",
+    "body": ""
+  },
+  "data": {
+    "id": 1970393557108813,
+    "displayJobId": "200069188",
+    "name": "Software Engineering",
+    "locations": [
+      "India, Multiple Locations, Multiple Locations",
+      "India, Telangana, Hyderabad",
+      "India, Karnataka, Bangalore"
+    ],
+    "standardizedLocations": [
+      "IN",
+      "Hyderabad, TS, IN",
+      "Bengaluru, KA, IN"
+    ],
+    "postedTs": 1796136474,
+    "department": "Software Engineering",
+    "creationTs": 1796053127,
+    "location": "India, Multiple Locations, Multiple Locations",
+    "workLocationOption": "onsite",
+    "positionUrl": "/careers/job/1970393557108813",
+    "publicUrl": "https://apply.careers.microsoft.com/careers/job/1970393557108813",
+    "efcustomTextWorkSite": [
+      "3 days / week in-office"
+    ],
+    "efcustomTextRoletype": [
+      "Individual Contributor"
+    ],
+    "efcustomTextEmploymentType": [
+      "Full-Time"
+    ],
+    "jobDescription": "<b>Overview</b><br><div><p>Join the team building the services behind Microsoft 365.</p></div><b>Qualifications</b><ul><li>Bachelor's degree in Computer Science and 0-2 years of experience coding in C#, Java or Python.</li></ul>"
+  }
+}

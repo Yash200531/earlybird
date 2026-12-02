@@ -85,6 +85,7 @@ public class CompanyLookup {
                 case KEKA -> keka(token);
                 case LEVER -> lever(token);
                 case WORKDAY -> Optional.empty(); // discovery doesn't harvest Workday sites (issue #110)
+                case EIGHTFOLD -> Optional.empty(); // nor Eightfold sites (issue #118)
             };
         } catch (IOException | JacksonException e) {
             return Optional.empty();
