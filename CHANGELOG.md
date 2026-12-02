@@ -15,6 +15,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 ## [Unreleased]
 
 ### Added
+- Oracle Recruiting Cloud is a seventh job source, so EarlyBird now reads 22 more employers' own careers sites:
+  Oracle, Honeywell, American Express, Texas Instruments, Nokia, BNY, Emerson, Cummins, Zensar and more, about
+  2,390 open India jobs on 2026-12-02 ([#150](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/150)).
 - 12 more employers that post SDE 1 and fresher roles in India: Qualcomm, Vodafone, Lam Research and Ericsson,
   whose careers sites run on Eightfold like Microsoft's (about 1,040 open India jobs between them), and the Indian
   startups Chalo, Truemeds, Kuku FM, Teachmint, WorkIndia, Gameberry Labs, Niyo and Adda247 on Keka

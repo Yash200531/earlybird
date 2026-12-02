@@ -654,3 +654,28 @@ keka,workindia,workindia.in,WorkIndia
 keka,gameberry,gameberrylabs.com,Gameberry Labs
 keka,niyo,goniyo.com,Niyo
 keka,adda247,adda247.com,Adda247
+# Issue #150: Oracle Recruiting Cloud careers sites; their hosts have no robots.txt. India jobs on 2026-12-02: Oracle 450,
+# Honeywell 269, Emerson 249, Zensar 169, Nokia 154, Cummins 152, DP World 122, BNY 120, Texas Instruments 112,
+# American Express 99 and more. JPMorgan and Akamai refuse bots; EXL and Startek post mostly BPO roles.
+oracle,CX_45001.eeho.fa.us2.oraclecloud.com,oracle.com,Oracle
+oracle,Honeywell.ibqbjb.fa.ocs.oraclecloud.com,honeywell.com,Honeywell
+oracle,CX_1.egug.fa.us2.oraclecloud.com,americanexpress.com,American Express
+oracle,BNY.eofe.fa.us2.oraclecloud.com,bny.com,BNY
+oracle,CX_1.fa-espx-saasfaprod1.fa.ocs.oraclecloud.com,cummins.com,Cummins
+oracle,CX_1.hdjq.fa.us2.oraclecloud.com,emerson.com,Emerson
+oracle,CX_1.efds.fa.em5.oraclecloud.com,ford.com,Ford
+oracle,CX_2001.ehth.fa.em2.oraclecloud.com,garrettmotion.com,Garrett Motion
+oracle,CX_1.fa-etqo-saasfaprod1.fa.ocs.oraclecloud.com,hexaware.com,Hexaware
+oracle,Jobs.iaaviz.fa.ocs.oraclecloud.com,icertis.com,Icertis
+oracle,CX_1.efpv.fa.us6.oraclecloud.com,infoblox.com,Infoblox
+oracle,CX_1.hdid.fa.us2.oraclecloud.com,jefferies.com,Jefferies
+oracle,CX_1.fa-evmr-saasfaprod1.fa.ocs.oraclecloud.com,nokia.com,Nokia
+oracle,CX_2.hccz.fa.em3.oraclecloud.com,pearson.com,Pearson
+oracle,CX_1.edbz.fa.us2.oraclecloud.com,ti.com,Texas Instruments
+oracle,CX_1.fa-ewmy-saasfaprod1.fa.ocs.oraclecloud.com,verisk.com,Verisk
+oracle,CX_1.fa-etvl-saasfaprod1.fa.ocs.oraclecloud.com,zensar.com,Zensar
+oracle,CX_1001.hctz.fa.us2.oraclecloud.com,onsemi.com,onsemi
+oracle,CX.ebwg.fa.us2.oraclecloud.com,aciworldwide.com,ACI Worldwide
+oracle,CX_1.ecyq.fa.em2.oraclecloud.com,dnv.com,DNV
+oracle,CX_1.ehpv.fa.em2.oraclecloud.com,dpworld.com,DP World
+oracle,CX_2001.egay.fa.us6.oraclecloud.com,nov.com,NOV
