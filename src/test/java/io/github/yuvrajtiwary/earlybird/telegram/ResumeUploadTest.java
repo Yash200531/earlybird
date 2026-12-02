@@ -11,9 +11,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.yuvrajtiwary.earlybird.common.TokenBucketRateLimiter;
 import io.github.yuvrajtiwary.earlybird.persistence.User;
 import io.github.yuvrajtiwary.earlybird.profiles.ProfileService;
 import io.github.yuvrajtiwary.earlybird.profiles.ResumeAnalyzer;
+import io.github.yuvrajtiwary.earlybird.profiles.ResumeAnalyzer.ResumeException;
+import io.github.yuvrajtiwary.earlybird.support.MutableClock;
 import io.github.yuvrajtiwary.earlybird.telegram.Session.Draft;
 import io.github.yuvrajtiwary.earlybird.telegram.Session.State;
 import io.github.yuvrajtiwary.earlybird.telegram.api.Chat;
@@ -37,10 +40,12 @@ class ResumeUploadTest {
     private final Message pdf = new Message(10, null, new Chat(CHAT, "private"), 1L, null,
             new Document("F1", "U1", "resume.pdf", "application/pdf", 2048L));
 
+    private final MutableClock clock = new MutableClock(Instant.parse("2026-12-02T12:00:00Z"));
+
     private ResumeUpload upload(Semaphore gate) {
         when(sessions.load(5)).thenReturn(new Session(State.ONBOARDING_RESUME, Draft.empty()));
         return new ResumeUpload(api, sessions, mock(ProfileService.class), analyzer, mock(ProfileFlows.class),
-                new Cards("https://eb.test"), gate, Duration.ofMillis(20));
+                new Cards("https://eb.test"), new TokenBucketRateLimiter(clock), gate, Duration.ofMillis(20));
     }
 
     @Test
@@ -63,5 +68,34 @@ class ResumeUploadTest {
         verify(api).editMessageText(eq(CHAT), anyLong(), eq("I couldn't download that file from Telegram. Please send it again."),
                 isNull(), isNull());
         assertThat(gate.availablePermits()).isEqualTo(1);
+    }
+
+    /** Issue #131: a person can't spend the day's Gemini budget by sending PDF after PDF. */
+    @Test
+    void eachPersonGetsThreeNewResumesADay() {
+        ResumeUpload upload = upload(new Semaphore(1));
+
+        for (int i = 0; i < 3; i++) {
+            assertThat(upload.refusal(5)).as("resume %d", i + 1).isNull();
+        }
+        assertThat(upload.refusal(5)).startsWith("You've sent a few new resumes today")
+                .contains("in about 8 hours");
+        assertThat(upload.refusal(6)).as("someone else").isNull();
+
+        clock.advance(Duration.ofHours(8));
+        assertThat(upload.refusal(5)).as("a day's third later, one more").isNull();
+    }
+
+    @Test
+    void everyoneTogetherGetsFortyAtOnceThenAHundredADay() {
+        ResumeUpload upload = upload(new Semaphore(1));
+
+        for (long user = 1; user <= 40; user++) {
+            assertThat(upload.refusal(user)).isNull();
+        }
+        assertThat(upload.refusal(41))
+                .isEqualTo(Texts.resumeProblem(ResumeException.Reason.AI_BUDGET_USED_UP));
+        clock.advance(Duration.ofMinutes(15)); // 100 a day is one every 14.4 minutes
+        assertThat(upload.refusal(42)).isNull();
     }
 }

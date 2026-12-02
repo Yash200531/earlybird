@@ -1,5 +1,6 @@
 package io.github.yuvrajtiwary.earlybird.telegram;
 
+import io.github.yuvrajtiwary.earlybird.common.RateLimiter;
 import io.github.yuvrajtiwary.earlybird.persistence.Profile;
 import io.github.yuvrajtiwary.earlybird.persistence.User;
 import io.github.yuvrajtiwary.earlybird.profiles.ProfileService;
@@ -41,14 +42,25 @@ class ResumeUpload {
     private final Cards cards;
     private final Semaphore oneAtATime;
     private final Duration waitForTurn;
+    private final RateLimiter limiter;
+
+    /**
+     * Issue #131: new resumes read per person. Each costs one to three Gemini calls from the day's budget, which
+     * tags jobs too, so one person sending PDF after PDF mustn't be able to spend it.
+     */
+    static final RateLimiter.Bandwidth PER_USER = new RateLimiter.Bandwidth(3, 3 / 86_400.0);
+    /** And by everyone together: a burst of 40, then 100 a day, a quarter of the budget. */
+    static final RateLimiter.Bandwidth ALL_USERS = new RateLimiter.Bandwidth(40, 100 / 86_400.0);
+    static final String ALL_USERS_KEY = "bot:resumes";
 
     ResumeUpload(TelegramApi api, SessionStore sessions, ProfileService profiles, ResumeAnalyzer analyzer,
-            ProfileFlows flows, Cards cards) {
-        this(api, sessions, profiles, analyzer, flows, cards, new Semaphore(1), Duration.ofSeconds(30));
+            ProfileFlows flows, Cards cards, RateLimiter limiter) {
+        this(api, sessions, profiles, analyzer, flows, cards, limiter, new Semaphore(1), Duration.ofSeconds(30));
     }
 
     ResumeUpload(TelegramApi api, SessionStore sessions, ProfileService profiles, ResumeAnalyzer analyzer,
-            ProfileFlows flows, Cards cards, Semaphore oneAtATime, Duration waitForTurn) {
+            ProfileFlows flows, Cards cards, RateLimiter limiter, Semaphore oneAtATime, Duration waitForTurn) {
+        this.limiter = limiter;
         this.oneAtATime = oneAtATime;
         this.waitForTurn = waitForTurn;
         this.api = api;
@@ -125,6 +137,12 @@ class ResumeUpload {
             // same file: no second Gemini call
             reply(chatId, reading, Texts.sameResume(profile), card);
         } else {
+            String refusal = refusal(user.id());
+            if (refusal != null) {
+                log.info("Resume from user {} not read: over the resume limit", user.id());
+                reply(chatId, reading, refusal, null);
+                return; // stay in this step: they can skip, or send it again later
+            }
             ResumeFacts facts;
             try {
                 facts = analyzer.analyze(bytes);
@@ -144,6 +162,21 @@ class ResumeUpload {
             sessions.save(user.id(), Session.idle());
             flows.sendRecentMatches(user); // new skills can mean new matches
         }
+    }
+
+    /**
+     * Null if this person's new resume may go to Gemini now (and takes it from both limits); otherwise what to tell
+     * them. A file already read never gets here: it costs nothing.
+     */
+    String refusal(long userId) {
+        Duration wait = limiter.tryAcquire(ALL_USERS_KEY + ":" + userId, PER_USER);
+        if (!wait.isZero()) {
+            return Texts.resumeLimit(wait);
+        }
+        if (!limiter.tryAcquire(ALL_USERS_KEY, ALL_USERS).isZero()) {
+            return Texts.resumeProblem(ResumeException.Reason.AI_BUDGET_USED_UP);
+        }
+        return null;
     }
 
     /** Turns the "Reading your resume…" notice into {@code html}; sends it new if that edit fails. */
