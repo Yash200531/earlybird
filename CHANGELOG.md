@@ -92,6 +92,11 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   [#106](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/106)).
 
 ### Fixed
+- Gemini calls that can't succeed no longer use up the day's budget. After a call fails on every retry,
+  Gemini is paused for a few minutes instead of being tried again each tick; when Google says its daily quota
+  is gone, calls stop until it resets; and calls start at least 4 seconds apart. Each person can have 3 new
+  resumes read a day, so no one can spend everyone's budget by sending PDF after PDF
+  ([#131](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/131)).
 - Workday stopped answering some checks (429 Too Many Requests) when many of its boards came due at once. Workday
   limits a client across all its sites, so EarlyBird now makes at most one call a second to Workday as a whole, and
   after a 429 pauses all of it: 2 minutes, doubling while 429s continue, at most 10. A board that comes due during
