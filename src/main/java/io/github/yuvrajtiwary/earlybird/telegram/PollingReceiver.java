@@ -21,12 +21,24 @@ class PollingReceiver implements SmartLifecycle {
 
     private final TelegramApi api;
     private final UpdateDispatcher dispatcher;
+    private final Duration laneFullPause;
+    private final Duration conflictPause;
+    private final Duration otherErrorPause;
     private volatile boolean running;
     private Thread thread;
 
     PollingReceiver(TelegramApi api, UpdateDispatcher dispatcher) {
+        this(api, dispatcher, Duration.ofMillis(200), Duration.ofSeconds(10), Duration.ofSeconds(3));
+    }
+
+    /** Package-private so tests can shrink the real sleeps without changing production defaults. */
+    PollingReceiver(TelegramApi api, UpdateDispatcher dispatcher, Duration laneFullPause, Duration conflictPause,
+            Duration otherErrorPause) {
         this.api = api;
         this.dispatcher = dispatcher;
+        this.laneFullPause = laneFullPause;
+        this.conflictPause = conflictPause;
+        this.otherErrorPause = otherErrorPause;
     }
 
     @Override
@@ -49,7 +61,7 @@ class PollingReceiver implements SmartLifecycle {
                 List<Update> updates = api.getUpdates(offset, LONG_POLL_SECONDS);
                 for (Update update : updates) {
                     while (running && !dispatcher.dispatch(update)) {
-                        Thread.sleep(200); // lane full: wait rather than drop
+                        Thread.sleep(laneFullPause); // lane full: wait rather than drop
                     }
                     offset = update.updateId() + 1;
                 }
@@ -59,7 +71,7 @@ class PollingReceiver implements SmartLifecycle {
                 }
                 // 409: another process polls this bot, or a webhook is set.
                 log.warn("getUpdates failed: {}", e.getMessage());
-                pause(e.errorCode() == 409 ? Duration.ofSeconds(10) : Duration.ofSeconds(3));
+                pause(e.errorCode() == 409 ? conflictPause : otherErrorPause);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
