@@ -340,7 +340,7 @@ Rules:
 - **Admin commands** (only from `ADMIN_TELEGRAM_CHAT_ID`):
   - `/admin`: last tick, boards OK vs failing, postings today, alerts today, DLQ count, Gemini calls left, Kafka and Redis status.
   - `/admin_tick`: trigger a check, at most once a minute. Useful in live demos.
-- **Admin notifications:** 3 failed ticks in a row, any DLQ message, Gemini budget used up, Kafka unreachable for more than 5 minutes, more than 20% of boards failing.
+- **Admin notifications:** 3 failed ticks in a row, any DLQ message, Gemini budget used up, Kafka unreachable for more than 5 minutes, more than 20% of boards failing. *Changed on 2026-12-02 (issue #114): board failures, one board switched off or more than 20% failing, are logged instead. A company's board going quiet is routine, and the Telegram notice read like EarlyBird failing; `/admin` lists failing boards on request.*
 
 ### 3.12 Website (Thymeleaf; no login; no JavaScript framework)
 
@@ -509,7 +509,7 @@ earlybird/
 | Kafka unreachable / Aiven powered off | Publishing fails, so postings keep `event_published_at = null` and are republished on a later tick. Admin alerted. Health shows "degraded" but the app stays up |
 | Gemini 429, 5xx or budget used up | Back off, then use the fallback tagger. For resume parsing, ask the user to try again later |
 | Redis unreachable | In-memory lock and rate limiter; ranking skipped; warning logged |
-| A board returns 5xx or times out | Retries, then per-board backoff; disabled after 20 failures; admin alerted |
+| A board returns 5xx or times out | Retries, then per-board backoff; disabled after 20 failures; logged (issue #114) |
 | Telegram 429 / 403 | Wait `retry_after` / mark the user blocked |
 | Supabase paused (shouldn't happen) | Readiness fails; admin alerted; the runbook says how to restore it |
 | Overlapping ticks | Lock held → skipped |
