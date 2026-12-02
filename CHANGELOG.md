@@ -67,6 +67,8 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   ([#100](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/100)).
 
 ### Changed
+- Every job on the website shows its company: a job whose company has no logo shows the company's name in the
+  same white tile, instead of a role icon ([#147](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/147)).
 - Fledgling links on the website open in a new tab, so EarlyBird keeps your place in the job list and its filters
   ([#133](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/133)).
 - Gemini tags a tick's new jobs in one call instead of two or three: the tagger waits up to 45 seconds for the
@@ -101,6 +103,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 - A job board that suddenly lists hundreds of "new" jobs (a site that changed its ids) is stored like a first
   check instead of describing and announcing each one, and the database is kept under the free plan's 500 MB
   ([#145](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/145)).
+- The website can't be used to break the free tier or slow the job checks: it sends at most 40 MB a day,
+  counted as Tomcat writes it, runs at most two database queries at once, and every endpoint refuses request
+  bodies over 1 MB ([#143](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/143)).
 - Guards against abuse of shared resources: the in-memory rate limiter forgets buckets once they're full again, so
   a flood of throwaway Telegram accounts can't grow memory forever; Redis stops at 15,000 commands a day and
   falls back until the next, within Upstash's free month; and a PDF stuck parsing is abandoned after 20 seconds

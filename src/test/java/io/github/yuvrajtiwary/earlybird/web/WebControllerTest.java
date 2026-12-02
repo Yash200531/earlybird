@@ -132,4 +132,28 @@ class WebControllerTest {
                 });
         assertThat(page.select("a[href^=/]")).isNotEmpty().allSatisfy(a -> assertThat(a.attr("target")).isEmpty());
     }
+
+    /** Issue #147: a job whose company has no logo shows its name in the same white tile, never a bare icon. */
+    @Test
+    void aJobWithoutALogoShowsItsCompanysName() {
+        var engine = engine();
+        var context = new Context();
+        java.time.Instant now = java.time.Instant.parse("2026-12-02T12:00:00Z");
+        context.setVariable("rows", java.util.List.of(
+                new PublicData.LiveRow("Stripe", "Backend Engineer", "Bengaluru", "", "backend", "4 min ago", "https://x/1",
+                        now, "Backend", "/logos/mini/stripe.com.png", null),
+                new PublicData.LiveRow("WPP Media", "Data Engineer", "Pune", "", "data_engineering", "5 min ago",
+                        "https://x/2", now, "Data engineering", null, null)));
+        context.setVariable("filter", LiveFilter.of(null, null, null, null));
+        context.setVariable("roles", Format.ROLES);
+        context.setVariable("places", LiveFilter.PLACES);
+        context.setVariable("levels", LiveFilter.LEVELS);
+
+        var page = Jsoup.parse(engine.process("live", context));
+
+        assertThat(page.select("li.job .logo-tile img").attr("src")).isEqualTo("/logos/mini/stripe.com.png");
+        assertThat(page.select("li.job .name-tile").text()).isEqualTo("WPP Media");
+        assertThat(page.select("li.job .name-tile").attr("aria-hidden")).isEqualTo("true");
+        assertThat(page.select("li.job .genre-tile")).isEmpty();
+    }
 }

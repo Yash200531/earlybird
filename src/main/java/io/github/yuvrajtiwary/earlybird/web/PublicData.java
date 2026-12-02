@@ -20,16 +20,35 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
 /**
  * The numbers behind the website and the public API, cached for 60 s (spec 3.12): a page view costs no queries
  * most of the time, which matters on a 5-connection pool and a tenth of a CPU. Pages and JSON share these views.
+ *
+ * <p>Issue #143: at most {@value #DB_SLOTS} of these queries run at once. Web requests run on virtual threads with no
+ * limit, and each /live filter is its own cache key, so a burst of different searches could take every connection
+ * while board checks, the bot and the tagger waited and failed. A miss waits up to {@link #DB_WAIT} for a turn, else
+ * the visitor gets 503 ("very busy"). Cache hits never wait.
  */
 public class PublicData {
 
     static final Duration CACHE = Duration.ofSeconds(60);
+    static final int DB_SLOTS = 2;
+    static final Duration DB_WAIT = Duration.ofSeconds(2);
+
+    /** The website's database share is busy: answered 503, so the visitor tries again shortly. */
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    static final class SiteBusyException extends RuntimeException {
+        SiteBusyException() {
+            super("EarlyBird is very busy right now. Please try again in a moment.");
+        }
+    }
     static final int LIVE_LIMIT = 50;
     static final int HOME_LATEST = 5;
     static final int DAYS = 14;
@@ -64,6 +83,7 @@ public class PublicData {
     private final ObjectProvider<GeminiBudget> gemini;
     private final Clock clock;
     private final Cache<String, Object> cache;
+    private final Semaphore dbSlots = new Semaphore(DB_SLOTS);
     private final Set<String> logoDomains;
     private final PrepLink prepLink;
 
@@ -85,7 +105,30 @@ public class PublicData {
 
     @SuppressWarnings("unchecked")
     private <T> T cached(String key, Supplier<T> load) {
-        return (T) cache.get(key, k -> load.get());
+        Object hit = cache.getIfPresent(key);
+        if (hit != null) {
+            return (T) hit;
+        }
+        boolean turn;
+        try {
+            turn = dbSlots.tryAcquire(DB_WAIT.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new SiteBusyException();
+        }
+        if (!turn) {
+            throw new SiteBusyException();
+        }
+        try {
+            return (T) cache.get(key, k -> load.get());
+        } finally {
+            dbSlots.release();
+        }
+    }
+
+    /** Database turns free right now: for tests. */
+    int freeDbSlots() {
+        return dbSlots.availablePermits();
     }
 
     public Home home() {
