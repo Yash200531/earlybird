@@ -109,6 +109,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   [#106](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/106)).
 
 ### Fixed
+- CI and deploys no longer go red when Maven Central rate-limits GitHub's runners: the jar is built once with
+  Maven's cache and the Docker image only packages it, and logging in to the image registry is retried
+  ([#153](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/153)).
 - Greenhouse jobs whose location only says "In-Office" or "Hybrid" take their place from the board's posting
   location field, so Cloudflare's Bengaluru jobs count as India
   ([#149](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/149)).
