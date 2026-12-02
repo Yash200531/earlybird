@@ -799,8 +799,8 @@ code {
 .filter-actions { display: flex; align-items: center; gap: .9rem; height: 2.6rem; }
 .filter-actions .clear { color: var(--muted); font-size: .92rem; }
 
-/* A job's logo tile, or its role's icon when the company has no logo; and the role as a small chip. */
-.logo-tile, .genre-tile {
+/* A job's logo tile, or its name when the company has no logo; and the role as a small chip. */
+.logo-tile {
   display: grid;
   place-items: center;
   width: 64px;
@@ -810,7 +810,22 @@ code {
 }
 .logo-tile { background: #fff; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); }
 .logo-tile img { display: block; width: 64px; height: 40px; }
-.genre-tile { background: rgba(242, 156, 176, .14); color: var(--glow); }
+/* No logo (issue #147): the company's name, set like a wordmark in the same tile, two lines at most. */
+.name-tile span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  padding: 0 5px;
+  color: #10172e;
+  font-size: .62rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+  letter-spacing: -.01em;
+}
 .genre { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round;
   stroke-linejoin: round; }
 .genre-chip {

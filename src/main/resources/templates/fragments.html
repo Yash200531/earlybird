@@ -22,7 +22,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/style.css?v=5">
+  <link rel="stylesheet" href="/style.css?v=6">
 </head>
 <body>
 <!--
@@ -160,15 +160,16 @@
 </svg>
 
 <!--
-  One job in a list (issue #94): the company's logo tile if it has one, else its role's icon; the title, company and
+  One job in a list (issue #94): the company's logo tile if it has one, else its name set in the same white tile
+  (issue #147), so every row shows its company the same way; the title, company and
   place; the role and tags; and when it was found, after foundPrefix ("" on the home page, "found " on /live).
   Practice opens a Fledgling mock interview for this exact job (issue #98), as the alert's Mock interview button does.
 -->
 <li th:fragment="job(p, foundPrefix)" class="job">
   <span th:if="${p.logo() != null}" class="logo-tile"><img th:src="${p.logo()}" alt="" width="64" height="40"
         loading="lazy" decoding="async"></span>
-  <span th:if="${p.logo() == null}" class="genre-tile" aria-hidden="true"><svg class="genre"><use
-        th:href="${'#role-' + (p.roleLabel() != null ? p.role() : 'other')}"/></svg></span>
+  <span th:if="${p.logo() == null}" class="logo-tile name-tile" aria-hidden="true"><span
+        th:text="${p.company()}">Acme</span></span>
   <span class="what">
     <a class="title" th:href="${p.url()}" th:text="${p.title()}" rel="noopener nofollow">Backend Engineer</a>
     <span class="where"><span th:text="${p.company()}">Stripe</span><span

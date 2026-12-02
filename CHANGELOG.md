@@ -67,6 +67,8 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   ([#100](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/100)).
 
 ### Changed
+- Every job on the website shows its company: a job whose company has no logo shows the company's name in the
+  same white tile, instead of a role icon ([#147](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/147)).
 - Fledgling links on the website open in a new tab, so EarlyBird keeps your place in the job list and its filters
   ([#133](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/133)).
 - Gemini tags a tick's new jobs in one call instead of two or three: the tagger waits up to 45 seconds for the
