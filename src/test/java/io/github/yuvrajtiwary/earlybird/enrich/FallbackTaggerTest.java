@@ -136,6 +136,21 @@ class FallbackTaggerTest {
                 .isEqualTo(RemoteScope.UNKNOWN);
     }
 
+    /**
+     * Issue #116: a description's "remote" for a job placed outside India means remote around that place. Unknown scope
+     * would count as open to India, and screened-out jobs like this one get keyword tags.
+     */
+    @Test
+    void remoteFromTheDescriptionStaysWhereTheLocationSays() {
+        PostingTags seattle = tag("Software Engineer", "Seattle, WA", "This role is remote.");
+        assertThat(seattle.workMode()).isEqualTo(WorkMode.REMOTE);
+        assertThat(seattle.remoteScope()).isEqualTo(RemoteScope.COUNTRY);
+        assertThat(seattle.countries()).isEmpty();
+        // A remote word in the location, or no location, still leaves the scope open.
+        assertThat(tag("Software Engineer", "Remote", "This role is remote.").remoteScope()).isEqualTo(RemoteScope.UNKNOWN);
+        assertThat(tag("Software Engineer", "", "This role is remote.").remoteScope()).isEqualTo(RemoteScope.UNKNOWN);
+    }
+
     @Test
     void leversCountryCodeIsRead() {
         assertThat(tag("Backend Engineer", "tamil nadu, IN · On-site", "").countries()).containsExactly("IN");
