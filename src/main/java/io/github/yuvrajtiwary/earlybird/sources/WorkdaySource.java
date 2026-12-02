@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
@@ -47,6 +48,11 @@ import tools.jackson.databind.ObjectMapper;
  *       {@code full:<day>} to remember it.
  *   <li><b>Descriptions</b> come one detail call per new job, about 3 KB, never for the whole list.
  * </ul>
+ *
+ * <p>Polite to each data centre (issue #120). Workday answered 429 when checks bunched up on its busiest data centres
+ * (wd1, wd5), so every call waits for its data centre's next slot, at most one every {@link #CLUSTER_GAP}. After a 429
+ * the data centre cools down: its calls fail at once, without being sent, for {@link #COOL_DOWN} (or its Retry-After,
+ * up to {@link #MAX_COOL_DOWN}), and their boards back off as for any 429.
  */
 public final class WorkdaySource implements JobSource {
 
@@ -65,6 +71,10 @@ public final class WorkdaySource implements JobSource {
     static final int MAX_PAGES_FULL = 50;
     static final String FULL_LIST_MARK = "full:";
     static final ZoneId IST = ZoneId.of("Asia/Kolkata");
+    /** The least time between two calls to one data centre (wd1, wd5, ...). */
+    static final Duration CLUSTER_GAP = Duration.ofSeconds(1);
+    static final Duration COOL_DOWN = Duration.ofMinutes(2);
+    static final Duration MAX_COOL_DOWN = Duration.ofMinutes(10);
 
     private static final Pattern TOKEN = Pattern.compile("([a-z0-9][a-z0-9-]*)\\.(wd\\d{1,3})\\.([A-Za-z0-9][A-Za-z0-9_-]*)");
     private static final Pattern DAYS_AGO = Pattern.compile("(\\d+)\\+?\\s+days?\\s+ago", Pattern.CASE_INSENSITIVE);
@@ -74,10 +84,17 @@ public final class WorkdaySource implements JobSource {
     private final ObjectMapper mapper;
     private final String baseUrlTemplate;
     private final Clock clock;
+    private final Duration gap;
     /** The India filter of each board, by token: facet parameter to value ids. Empty = no jobs in India now. */
     private final Map<String, Map<String, List<String>>> indiaFilters = new ConcurrentHashMap<>();
+    private final Map<String, DataCentre> dataCentres = new ConcurrentHashMap<>();
 
     public WorkdaySource(SourceHttp http, ObjectMapper mapper, String baseUrlTemplate, Clock clock) {
+        this(http, mapper, baseUrlTemplate, clock, CLUSTER_GAP);
+    }
+
+    /** @param gap the least time between two calls to one data centre; tests use zero */
+    WorkdaySource(SourceHttp http, ObjectMapper mapper, String baseUrlTemplate, Clock clock, Duration gap) {
         if (!baseUrlTemplate.contains("{host}")) {
             throw new IllegalArgumentException("Workday base URL needs a {host} placeholder: " + baseUrlTemplate);
         }
@@ -85,6 +102,7 @@ public final class WorkdaySource implements JobSource {
         this.mapper = mapper;
         this.baseUrlTemplate = baseUrlTemplate.replaceAll("/+$", "");
         this.clock = clock;
+        this.gap = gap;
     }
 
     @Override
@@ -103,6 +121,11 @@ public final class WorkdaySource implements JobSource {
             }
             return new Site(m.group(1), m.group(1) + "." + m.group(2), m.group(3));
         }
+
+        /** The data centre, e.g. {@code wd5}. */
+        String dataCentre() {
+            return host.substring(host.indexOf('.') + 1);
+        }
     }
 
     @Override
@@ -116,7 +139,7 @@ public final class WorkdaySource implements JobSource {
 
         Map<String, List<String>> india = full ? null : indiaFilters.get(token);
         if (india == null) {
-            india = indiaFilter(page(list, Map.of(), 0).path("facets"));
+            india = indiaFilter(page(site, list, Map.of(), 0).path("facets"));
             indiaFilters.put(token, india);
         }
         String nextEtag = full ? today : etag;
@@ -129,7 +152,7 @@ public final class WorkdaySource implements JobSource {
         boolean complete = false;
         int maxPages = full ? MAX_PAGES_FULL : MAX_PAGES_RECENT;
         for (int page = 0; page < maxPages; page++) {
-            JsonNode body = page(list, india, page * PAGE_SIZE);
+            JsonNode body = page(site, list, india, page * PAGE_SIZE);
             if (page == 0) {
                 total = body.path("total").asInt(0); // only the first page says it
             }
@@ -176,7 +199,8 @@ public final class WorkdaySource implements JobSource {
             }
             JsonNode info;
             try {
-                SourceHttp.Result<JsonNode> answer = http.get(detail, null, in -> mapper.readTree(in));
+                URI uri = detail;
+                SourceHttp.Result<JsonNode> answer = call(site, () -> http.get(uri, null, in -> mapper.readTree(in)));
                 info = answer instanceof SourceHttp.Result.Ok<JsonNode>(JsonNode body, String ignored)
                         ? body.path("jobPostingInfo") : null;
             } catch (SourceException e) {
@@ -198,13 +222,60 @@ public final class WorkdaySource implements JobSource {
         return baseUrlTemplate.replace("{host}", site.host());
     }
 
-    private JsonNode page(URI list, Map<String, List<String>> facets, int offset) {
+    private JsonNode page(Site site, URI list, Map<String, List<String>> facets, int offset) {
         Map<String, Object> request = new LinkedHashMap<>();
         request.put("appliedFacets", facets);
         request.put("limit", PAGE_SIZE);
         request.put("offset", offset);
         request.put("searchText", "");
-        return http.post(list, mapper.writeValueAsString(request), in -> mapper.readTree(in));
+        String json = mapper.writeValueAsString(request);
+        return call(site, () -> http.post(list, json, in -> mapper.readTree(in)));
+    }
+
+    /** When a data centre may next be called, and until when it is cooling down after a 429. */
+    private static final class DataCentre {
+        long nextSlot = Long.MIN_VALUE; // System.nanoTime() of the next free slot
+        Instant coolingUntil = Instant.MIN;
+    }
+
+    /** Waits for the data centre's next slot and makes the call; a 429 starts its cool-down. */
+    private <T> T call(Site site, Supplier<T> request) {
+        DataCentre dc = dataCentres.computeIfAbsent(site.dataCentre(), k -> new DataCentre());
+        long wait;
+        synchronized (dc) {
+            Instant now = clock.instant();
+            if (now.isBefore(dc.coolingUntil)) {
+                throw new SourceException(Kind.RATE_LIMITED, 429, Duration.between(now, dc.coolingUntil),
+                        "Workday " + site.dataCentre() + " is cooling down after a 429; not sent", null);
+            }
+            long t = System.nanoTime();
+            long slot = dc.nextSlot == Long.MIN_VALUE || dc.nextSlot - t < 0 ? t : dc.nextSlot;
+            dc.nextSlot = slot + gap.toNanos();
+            wait = slot - t;
+        }
+        if (wait > 0) {
+            try {
+                Thread.sleep(Duration.ofNanos(wait));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new SourceException(Kind.NETWORK, 0, null, "interrupted", e);
+            }
+        }
+        try {
+            return request.get();
+        } catch (SourceException e) {
+            if (e.kind() == Kind.RATE_LIMITED) {
+                Duration pause = e.retryAfter() == null || e.retryAfter().compareTo(COOL_DOWN) < 0 ? COOL_DOWN
+                        : e.retryAfter().compareTo(MAX_COOL_DOWN) > 0 ? MAX_COOL_DOWN : e.retryAfter();
+                synchronized (dc) {
+                    Instant until = clock.instant().plus(pause);
+                    if (until.isAfter(dc.coolingUntil)) {
+                        dc.coolingUntil = until;
+                    }
+                }
+            }
+            throw e;
+        }
     }
 
     private static SourceJob job(JsonNode posting, String base, Site site, Instant now) {

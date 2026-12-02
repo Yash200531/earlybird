@@ -1,5 +1,6 @@
 package io.github.yuvrajtiwary.earlybird.sources;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
@@ -19,6 +20,7 @@ import io.github.yuvrajtiwary.earlybird.persistence.Source;
 import io.github.yuvrajtiwary.earlybird.sources.JobSource.FetchResult;
 import io.github.yuvrajtiwary.earlybird.sources.SourceException.Kind;
 import io.github.yuvrajtiwary.earlybird.support.Fixtures;
+import io.github.yuvrajtiwary.earlybird.support.MutableClock;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -48,8 +50,9 @@ class WorkdaySourceTest {
     @BeforeEach
     void setUp() {
         // Production timeouts: these tests are about parsing, and a busy laptop can miss the 0.8 s of TestHttp.fast().
+        // No gap between calls to a data centre here; the pacing tests below set one.
         source = new WorkdaySource(new SourceHttp(TestHttp.USER_AGENT), TestHttp.MAPPER,
-                wm.baseUrl() + "/workday/{host}", Clock.fixed(NOW, ZoneOffset.UTC));
+                wm.baseUrl() + "/workday/{host}", Clock.fixed(NOW, ZoneOffset.UTC), Duration.ZERO);
         wm.stubFor(post(urlPathEqualTo(API + "/jobs")).withRequestBody(matchingJsonPath("$.appliedFacets", equalToJson("{}")))
                 .willReturn(okJson(Fixtures.read("workday/nvidia-all-page.json"))));
         wm.stubFor(post(urlPathEqualTo(API + "/jobs"))
@@ -231,5 +234,38 @@ class WorkdaySourceTest {
             assertThatThrownBy(() -> source.fetch(bad, null, false)).as(bad)
                     .isInstanceOfSatisfying(SourceException.class, e -> assertThat(e.kind()).isEqualTo(Kind.NOT_FOUND));
         }
+    }
+
+    /** Issue #120: calls to one data centre are spaced out, so checks that bunch up don't burst. */
+    @Test
+    void callsToOneDataCentreWaitForTheirTurn() {
+        WorkdaySource paced = new WorkdaySource(new SourceHttp(TestHttp.USER_AGENT), TestHttp.MAPPER,
+                wm.baseUrl() + "/workday/{host}", Clock.fixed(NOW, ZoneOffset.UTC), Duration.ofMillis(300));
+        long start = System.nanoTime();
+
+        paced.fetch(TOKEN, null, false); // the facets, then two pages of India jobs: three calls to wd5
+
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isGreaterThanOrEqualTo(Duration.ofMillis(600));
+    }
+
+    /** Issue #120: after a 429, the data centre gets no more calls until its cool-down ends. */
+    @Test
+    void a429CoolsTheDataCentreDownWithoutSendingMoreCalls() {
+        MutableClock clock = new MutableClock(NOW);
+        WorkdaySource cooling = new WorkdaySource(new SourceHttp(TestHttp.USER_AGENT), TestHttp.MAPPER,
+                wm.baseUrl() + "/workday/{host}", clock, Duration.ZERO);
+        wm.stubFor(post(urlPathEqualTo(API + "/jobs")).atPriority(1).willReturn(aResponse().withStatus(429)));
+
+        assertThatThrownBy(() -> cooling.fetch(TOKEN, null, false)).isInstanceOfSatisfying(SourceException.class,
+                e -> assertThat(e.kind()).isEqualTo(Kind.RATE_LIMITED));
+        assertThatThrownBy(() -> cooling.fetch(TOKEN, null, false)).isInstanceOfSatisfying(SourceException.class,
+                e -> assertThat(e).hasMessageContaining("cooling down").extracting(SourceException::kind)
+                        .isEqualTo(Kind.RATE_LIMITED));
+        wm.verify(1, postRequestedFor(urlPathEqualTo(API + "/jobs")));
+
+        clock.advance(WorkdaySource.COOL_DOWN);
+        wm.removeStub(wm.getStubMappings().stream().filter(m -> Integer.valueOf(1).equals(m.getPriority()))
+                .findFirst().orElseThrow());
+        assertThat(((FetchResult.Jobs) cooling.fetch(TOKEN, null, false)).jobs()).hasSize(21);
     }
 }

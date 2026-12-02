@@ -82,6 +82,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   [#106](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/106)).
 
 ### Fixed
+- Workday stopped answering some checks (429 Too Many Requests) when many of its boards came due at once. EarlyBird
+  now makes at most one call a second to each Workday data centre and pauses one for 2 minutes after a 429
+  ([#120](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/120)).
 - The keyword tagger no longer counts a job located outside India ("Seattle, WA") as remote from India because its
   description says "remote" ([#116](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/116)).
 - A company's job board that keeps failing no longer sends a Telegram message: board failures go to the log, and
