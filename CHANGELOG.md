@@ -103,11 +103,10 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 - Seed and ignore lists saved as CSV from Excel, Google Sheets or LibreOffice now load: a leading byte-order mark
   is skipped, and quoted company names are unquoted
   ([#82](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/82)).
-
-### Fixed
 - Jobs in Indian cities the tagger already knew, such as Lucknow, Thane and Secunderabad (and Bombay, Madras and
-  Calcutta), now count as India for nightly catch-up, hot boards and board discovery too. Both use one list of names
-  ([#33](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/33)).
+  Calcutta), now count as India everywhere else too: nightly catch-up, hot boards, board discovery, the `/live`
+  India filter, Workday's India filter and the choice of which new jobs get a Gemini call. They all use one list of
+  names ([#33](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/33)).
 
 ## [1.3.0] - 2026-11-30
 
