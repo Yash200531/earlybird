@@ -30,6 +30,15 @@ public class GeminiBudget {
         return instant.atZone(QUOTA_ZONE).toLocalDate();
     }
 
+    /** When the next quota day starts: midnight Pacific, which is 13:30 IST in winter and 12:30 IST in summer. */
+    static Instant nextReset(Instant instant) {
+        return quotaDay(instant).plusDays(1).atStartOfDay(QUOTA_ZONE).toInstant();
+    }
+
+    public Instant nextReset() {
+        return nextReset(clock.instant());
+    }
+
     /** Takes one call from today's budget; false if it's used up. */
     public boolean tryConsume() {
         return usage.tryIncrement(quotaDay(clock.instant()), maxPerDay).isPresent();
