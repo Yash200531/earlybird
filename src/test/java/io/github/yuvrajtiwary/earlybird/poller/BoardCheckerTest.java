@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import io.github.yuvrajtiwary.earlybird.events.EventBus;
 import io.github.yuvrajtiwary.earlybird.persistence.Board;
 import io.github.yuvrajtiwary.earlybird.persistence.BoardRepository;
+import io.github.yuvrajtiwary.earlybird.persistence.Posting;
 import io.github.yuvrajtiwary.earlybird.persistence.PostingRepository;
 import io.github.yuvrajtiwary.earlybird.persistence.Source;
 import io.github.yuvrajtiwary.earlybird.sources.JobSource;
@@ -29,7 +30,10 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 
 class BoardCheckerTest {
@@ -104,5 +108,42 @@ class BoardCheckerTest {
         verify(boards).recordDeferred(7, NOW.plusSeconds(90));
         verify(boards, never()).recordFailure(anyLong(), any(), any());
         verify(transaction, never()).execute(any()); // nothing written: the jobs stay new for the next check
+    }
+
+    /**
+     * Issue #145: a site that changes its job ids makes every listed job look new. Stored like a baseline: no detail
+     * call per job, nothing announced unless posted in the last 48 hours.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aFloodOfNewJobsIsStoredLikeABaselineWithoutDescribingEachOne() {
+        when(sources.get(Source.WORKDAY)).thenReturn(workday);
+        List<SourceJob> listed = IntStream.range(0, 150).mapToObj(i -> new SourceJob("R" + i, "Engineer " + i,
+                "https://acme/job/R" + i, "Pune, India", List.of(), NOW.minus(Duration.ofDays(20)), null)).toList();
+        when(workday.fetch(anyString(), any(), anyBoolean()))
+                .thenReturn(new FetchResult.Jobs(listed, "full:2026-12-02", true));
+        when(postings.findExternalIds(anyLong(), anyList())).thenReturn(Set.of());
+        when(postings.insertAll(anyList())).thenAnswer(call -> call.getArgument(0));
+        when(transaction.execute(any())).thenAnswer(
+                call -> call.<TransactionCallback<Object>>getArgument(0).doInTransaction(null));
+
+        BoardCheckResult result = checker.check(checkedBefore);
+
+        verify(workday, never()).describe(anyString(), anyList());
+        ArgumentCaptor<List<Posting>> rows = ArgumentCaptor.forClass(List.class);
+        verify(postings).insertAll(rows.capture());
+        assertThat(rows.getValue()).hasSize(150).allSatisfy(p -> {
+            assertThat(p.baseline()).isTrue();
+            assertThat(p.descriptionText()).isNull(); // not announced, so not tagged
+        });
+        assertThat(result.outcome()).isEqualTo(BoardCheckResult.Outcome.UPDATED);
+    }
+
+    @Test
+    void aFloodIsManyNewJobsThatAreMostOfTheList() {
+        assertThat(BoardDiffer.isFlood(150, 160)).isTrue();
+        assertThat(BoardDiffer.isFlood(100, 120)).as("exactly the threshold").isFalse();
+        assertThat(BoardDiffer.isFlood(150, 400)).as("a busy board growing").isFalse();
+        assertThat(BoardDiffer.isFlood(30, 30)).as("a small board's normal day").isFalse();
     }
 }
