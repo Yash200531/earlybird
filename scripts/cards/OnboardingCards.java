@@ -35,9 +35,11 @@ import javax.imageio.stream.ImageOutputStream;
  * is the question or the point itself, so the card reads on its own. The logo, icons and scenery are all drawn
  * here, so there's no third-party artwork to license.
  *
- * <p>Usage: {@code java -Djava.awt.headless=true OnboardingCards.java <cards-dir> [<brand-dir>] [--logo=a]}. With
- * a brand dir it also writes the profile photo (avatar.jpg) and the empty-chat picture (description.png). The
- * logo is the mountain dawn; {@code --logo=a} draws the alternative, a bird over a sun rising from the water.
+ * <p>Usage: {@code java -Djava.awt.headless=true OnboardingCards.java <cards-dir> [<brand-dir>] [--logo=a]
+ * [--icons=<dir>]}. With a brand dir it also writes the profile photo (avatar.jpg) and the empty-chat picture
+ * (description.png); with {@code --icons} the website's favicon.ico and apple-touch-icon.png (issue #60), which
+ * belong in {@code src/main/resources/static}. The logo is the mountain dawn; {@code --logo=a} draws the
+ * alternative, a bird over a sun rising from the water.
  */
 public class OnboardingCards {
 
@@ -83,9 +85,12 @@ public class OnboardingCards {
 
     public static void main(String[] args) throws Exception {
         List<String> paths = new java.util.ArrayList<>();
+        File icons = null;
         for (String arg : args) {
             if (arg.startsWith("--logo=")) {
                 logo = arg.substring("--logo=".length()).charAt(0);
+            } else if (arg.startsWith("--icons=")) {
+                icons = new File(arg.substring("--icons=".length()));
             } else {
                 paths.add(arg);
             }
@@ -103,6 +108,71 @@ public class OnboardingCards {
             ImageIO.write(descriptionPicture(), "png", new File(brand, "description.png"));
             System.out.println("profile photo and description picture -> " + brand);
         }
+        if (icons != null) { // the website's tab and home-screen icons (issue #60)
+            icons.mkdirs();
+            java.nio.file.Files.write(new File(icons, "favicon.ico").toPath(),
+                    ico(List.of(tabIcon(16), tabIcon(32), tabIcon(48))));
+            ImageIO.write(homeScreenIcon(), "png", new File(icons, "apple-touch-icon.png"));
+            System.out.println("favicon.ico and apple-touch-icon.png -> " + icons);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------ website icons
+
+    /**
+     * The browser tab's icon (issue #60): the pink sun with the navy bird crossing it, on a navy tile. The peaks are
+     * left out, since at 16 px they would only be a smudge.
+     */
+    static BufferedImage tabIcon(int s) {
+        BufferedImage img = new BufferedImage(s, s, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = canvas(img);
+        g.setPaint(new GradientPaint(0, 0, NAVY_TOP, 0, s, NAVY_BOTTOM));
+        g.fill(new RoundRectangle2D.Double(0, 0, s, s, 0.44 * s, 0.44 * s));
+        double cx = s / 2.0, cy = 0.53 * s, r = 0.33 * s;
+        g.setColor(ALPENGLOW);
+        g.fill(new Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
+        g.setColor(NAVY);
+        // At 16 px a bird the sun's width has wings under a pixel thick, so it spans the tile instead.
+        g.fill(bird(cx + 0.02 * s, cy - (s <= 16 ? 0.01 : 0.03) * s, (s <= 16 ? 0.80 : 0.58) * s));
+        g.dispose();
+        return img;
+    }
+
+    /**
+     * The phone home-screen icon, 180 px: the full mark on the night sky. Phones round the corners themselves. The
+     * sky's pink glow is left out: it doubled the file for a blur no one sees at this size.
+     */
+    static BufferedImage homeScreenIcon() {
+        int s = 180;
+        BufferedImage img = new BufferedImage(s, s, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = canvas(img);
+        g.setPaint(new GradientPaint(0, 0, NAVY_TOP, 0, s, NAVY_BOTTOM));
+        g.fillRect(0, 0, s, s);
+        drawMark(g, s / 2.0, s / 2.0 + 2, 0.82 * s);
+        g.dispose();
+        return img;
+    }
+
+    /** An .ico file holding each image as a PNG, which every current browser reads. */
+    static byte[] ico(List<BufferedImage> images) throws IOException {
+        List<byte[]> pngs = new java.util.ArrayList<>();
+        for (BufferedImage image : images) {
+            java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
+            ImageIO.write(image, "png", png);
+            pngs.add(png.toByteArray());
+        }
+        int offset = 6 + 16 * images.size();
+        java.nio.ByteBuffer ico = java.nio.ByteBuffer.allocate(offset + pngs.stream().mapToInt(p -> p.length).sum())
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        ico.putShort((short) 0).putShort((short) 1).putShort((short) images.size()); // reserved, icon, count
+        for (int i = 0; i < images.size(); i++) {
+            BufferedImage image = images.get(i);
+            ico.put((byte) image.getWidth()).put((byte) image.getHeight()).put((byte) 0).put((byte) 0)
+                    .putShort((short) 1).putShort((short) 32).putInt(pngs.get(i).length).putInt(offset);
+            offset += pngs.get(i).length;
+        }
+        pngs.forEach(ico::put);
+        return ico.array();
     }
 
     // ------------------------------------------------------------------------------------ cards
