@@ -1,0 +1,21 @@
+{
+ "items": [
+  {
+   "Id": "346882",
+   "Title": "Senior Python Developer \u2013 Backend, AI/ML & RAG",
+   "PrimaryLocation": "BENGALURU, KARNATAKA, India",
+   "PrimaryLocationCountry": "IN",
+   "ExternalPostedStartDate": "2026-12-02T13:57:21+00:00",
+   "JobSchedule": null,
+   "ExternalResponsibilitiesStr": "",
+   "ExternalQualificationsStr": "",
+   "ExternalDescriptionStr": "<p><b>Job description</b></p><p>Build backend services in Python for AI and RAG workloads on Oracle Cloud.</p><ul><li>0-2 years of experience</li></ul>",
+   "secondaryLocations": [
+    {
+     "Name": "HYDERABAD, TELANGANA, India"
+    }
+   ]
+  }
+ ],
+ "count": 1
+}

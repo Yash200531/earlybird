@@ -1,0 +1,278 @@
+{
+ "items": [
+  {
+   "TotalJobsCount": 27,
+   "requisitionList": [
+    {
+     "Id": "340054",
+     "Title": "Principal Product Manager - Oracle APEX Technical Evangelist",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "HYDERABAD, TELANGANA, India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": [
+      {
+       "Name": "BENGALURU, KARNATAKA, India"
+      }
+     ]
+    },
+    {
+     "Id": "342339",
+     "Title": "Senior Network Developer",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "BENGALURU, KARNATAKA, India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    },
+    {
+     "Id": "346695",
+     "Title": "Principal Security Architect",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "BENGALURU, KARNATAKA, India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    },
+    {
+     "Id": "346705",
+     "Title": "Senior Security Architect",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "BENGALURU, KARNATAKA, India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    },
+    {
+     "Id": "346882",
+     "Title": "Senior Python Developer \u2013 Backend, AI/ML & RAG",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "BENGALURU, KARNATAKA, India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": [
+      {
+       "Name": "HYDERABAD, TELANGANA, India"
+      }
+     ]
+    },
+    {
+     "Id": "347364",
+     "Title": "Senior Associate Delivery Consultant",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "BENGALURU, KARNATAKA, India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    },
+    {
+     "Id": "348044",
+     "Title": "Oracle Autonomous Database Site Reliability Engineer",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": [
+      {
+       "Name": "BENGALURU, KARNATAKA, India"
+      }
+     ]
+    },
+    {
+     "Id": "348225",
+     "Title": "Senior Platform Software Engineer",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    },
+    {
+     "Id": "348327",
+     "Title": "Principal Platform Software Engineer",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "BENGALURU, KARNATAKA, India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    },
+    {
+     "Id": "348396",
+     "Title": "Senior Platform Software Engineer",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    },
+    {
+     "Id": "351600",
+     "Title": "Business Operations Analyst - Contract Role",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "BENGALURU, KARNATAKA, India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    },
+    {
+     "Id": "351828",
+     "Title": "Senior Consulting Software Developer (Cerner Command Language)",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "BENGALURU, KARNATAKA, India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    },
+    {
+     "Id": "351965",
+     "Title": "Principal Consultant - Fusion Financials",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": [
+      {
+       "Name": "BENGALURU, KARNATAKA, India"
+      }
+     ]
+    },
+    {
+     "Id": "352393",
+     "Title": "Principal Data Systems Software Engineer",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "BENGALURU, KARNATAKA, India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": [
+      {
+       "Name": "HYDERABAD, TELANGANA, India"
+      }
+     ]
+    },
+    {
+     "Id": "352399",
+     "Title": "Principal Consultant - Project Management",
+     "PostedDate": "2026-12-02",
+     "PrimaryLocation": "India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": [
+      {
+       "Name": "BENGALURU, KARNATAKA, India"
+      }
+     ]
+    },
+    {
+     "Id": "344213",
+     "Title": "Principal Network Developer",
+     "PostedDate": "2026-12-01",
+     "PrimaryLocation": "BENGALURU, KARNATAKA, India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    },
+    {
+     "Id": "348628",
+     "Title": "Principal Platform Software Engineer",
+     "PostedDate": "2026-12-01",
+     "PrimaryLocation": "India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    },
+    {
+     "Id": "351677",
+     "Title": "Senior Data Systems Software Engineer",
+     "PostedDate": "2026-12-01",
+     "PrimaryLocation": "BENGALURU, KARNATAKA, India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    },
+    {
+     "Id": "351819",
+     "Title": "Oracle EBS SCM Functional Consultant",
+     "PostedDate": "2026-12-01",
+     "PrimaryLocation": "India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": [
+      {
+       "Name": "PUNE, MAHARASHTRA, India"
+      },
+      {
+       "Name": "MUMBAI, MAHARASHTRA, India"
+      }
+     ]
+    },
+    {
+     "Id": "351960",
+     "Title": "Principal Support Engineer",
+     "PostedDate": "2026-12-01",
+     "PrimaryLocation": "BENGALURU, KARNATAKA, India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    },
+    {
+     "Id": "351961",
+     "Title": "Senior Data Systems Software Engineer",
+     "PostedDate": "2026-12-01",
+     "PrimaryLocation": "BENGALURU, KARNATAKA, India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": []
+    },
+    {
+     "Id": "352028",
+     "Title": "Senior Principal Consultant",
+     "PostedDate": "2026-12-01",
+     "PrimaryLocation": "India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": [
+      {
+       "Name": "BENGALURU, KARNATAKA, India"
+      }
+     ]
+    },
+    {
+     "Id": "352021",
+     "Title": "Senior Principal Consultant",
+     "PostedDate": "2026-12-01",
+     "PrimaryLocation": "India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": [
+      {
+       "Name": "BENGALURU, KARNATAKA, India"
+      }
+     ]
+    },
+    {
+     "Id": "352034",
+     "Title": "Senior Principal Consultant",
+     "PostedDate": "2026-12-01",
+     "PrimaryLocation": "India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": [
+      {
+       "Name": "BENGALURU, KARNATAKA, India"
+      }
+     ]
+    },
+    {
+     "Id": "352026",
+     "Title": "Senior Principal Consultant",
+     "PostedDate": "2026-12-01",
+     "PrimaryLocation": "India",
+     "PrimaryLocationCountry": "IN",
+     "secondaryLocations": [
+      {
+       "Name": "BENGALURU, KARNATAKA, India"
+      }
+     ]
+    }
+   ],
+   "locationsFacet": [
+    {
+     "Id": 300000000149325,
+     "Name": "United States",
+     "TotalCount": 2143
+    },
+    {
+     "Id": 300000000106947,
+     "Name": "India",
+     "TotalCount": 451
+    },
+    {
+     "Id": 300001842984480,
+     "Name": "KARNATAKA, India",
+     "TotalCount": 356
+    },
+    {
+     "Id": 300001842985425,
+     "Name": "BENGALURU, KARNATAKA, India",
+     "TotalCount": 355
+    }
+   ]
+  }
+ ]
+}
