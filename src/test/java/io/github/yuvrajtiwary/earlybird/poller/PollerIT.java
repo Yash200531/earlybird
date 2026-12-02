@@ -1,5 +1,6 @@
 package io.github.yuvrajtiwary.earlybird.poller;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.absent;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
@@ -36,6 +37,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.LongStream;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -284,7 +286,88 @@ class PollerIT {
         assertThat(stored(board).get("R21").closedAt()).isNull();
     }
 
+    /**
+     * Issue #118: an Eightfold site (Microsoft's) works like Workday. A session comes first (robots.txt sets the cookie
+     * its API wants), a later check reads only the newest page and closes nothing, and the day's full list closes jobs.
+     */
+    @Test
+    void anEightfoldSiteStartsASessionAndOnlyItsFullListClosesJobs() {
+        String host = "careers.acme" + UUID.randomUUID().toString().replace("-", "").substring(0, 8) + ".com";
+        boards.insertIfAbsent(Source.EIGHTFOLD, host, "Acme " + host);
+        Board board = boards.find(Source.EIGHTFOLD, host).orElseThrow();
+        String site = "/eightfold/" + host;
+        fakeBoards.stubFor(get(urlPathEqualTo(site + "/robots.txt"))
+                .willReturn(aResponse().withBody("User-agent: *\n")
+                        .withHeader("Set-Cookie", "_vs=" + host + "; Path=/")));
+        long now = Instant.now().getEpochSecond();
+        long tenDaysAgo = now - 10 * 86_400;
+        // 1001 is new today; the rest are 10 days old. Ten jobs a page.
+        List<long[]> jobs = LongStream.rangeClosed(1001, 1011)
+                .mapToObj(id -> new long[] {id, id == 1001 ? now : tenDaysAgo}).toList();
+        stubEightfoldPage(site, host, 0, 11, jobs.subList(0, 10));
+        stubEightfoldPage(site, host, 10, 11, jobs.subList(10, 11));
+        stubEightfoldJob(site, 1001, "India, Maharashtra, Pune", "<p>Ship Kotlin services.</p>");
+
+        // The first check lists all of India: the baseline. 1001, posted today, is announced and described.
+        assertThat(checker.check(board).newPostings()).isEqualTo(11);
+        assertThat(reload(board).etag()).startsWith("full:");
+        Posting announced = stored(board).get("1001");
+        assertThat(announced.baseline()).isTrue();
+        assertThat(announced.descriptionText()).contains("Employment type: Full-Time.", "Ship Kotlin services.");
+        assertThat(announced.locationRaw()).isEqualTo("India, Maharashtra, Pune");
+        assertThat(stored(board).get("1002").descriptionText()).isNull();
+
+        // Later that day the newest page starts with a new job, and 1001 has dropped off it. Only that page is read.
+        List<long[]> newest = new ArrayList<>();
+        newest.add(new long[] {1012, now});
+        newest.addAll(jobs.subList(1, 10));
+        stubEightfoldPage(site, host, 0, 11, newest);
+        stubEightfoldJob(site, 1012, "India, Karnataka, Bangalore", "<p>Build services in Java and PostgreSQL.</p>");
+        assertThat(checker.check(reload(board)).newPostings()).isEqualTo(1);
+        assertThat(checker.check(reload(board)).closedPostings()).isZero();
+        Posting fresh = stored(board).get("1012");
+        assertThat(fresh.baseline()).isFalse();
+        assertThat(fresh.descriptionText()).contains("Build services in Java");
+        assertThat(stored(board).get("1001").closedAt()).isNull();
+        fakeBoards.verify(1, getRequestedFor(urlPathEqualTo(site + "/robots.txt")));
+
+        // Two new days' full lists, to the end, without 1001: it closes. 1011, on the second page, stays open.
+        for (int day = 0; day < 2; day++) {
+            boards.recordSuccess(board.id(), Instant.now(), 11, "full:2000-01-0" + (day + 1));
+            checker.check(reload(board));
+        }
+        assertThat(stored(board).get("1001").closedAt()).isNotNull();
+        assertThat(stored(board).get("1011").closedAt()).isNull();
+    }
+
     // -------------------------------------------------------------------------------------------- helpers
+
+    /** One page of an Eightfold site's India list, as its API answers a request carrying the session cookie. */
+    private void stubEightfoldPage(String site, String host, int start, int count, List<long[]> idsAndPostedTs) {
+        List<Map<String, Object>> positions = new ArrayList<>();
+        for (long[] job : idsAndPostedTs) {
+            positions.add(Map.of("id", job[0], "name", "Engineer " + job[0],
+                    "locations", List.of("India, Karnataka, Bangalore"), "postedTs", job[1],
+                    "department", "Software Engineering", "positionUrl", "/careers/job/" + job[0]));
+        }
+        String domain = host.substring(host.indexOf('.') + 1);
+        fakeBoards.stubFor(get(urlPathEqualTo(site + "/api/pcsx/search"))
+                .withCookie("_vs", equalTo(host))
+                .withQueryParam("domain", equalTo(domain))
+                .withQueryParam("location", equalTo("India"))
+                .withQueryParam("start", equalTo(String.valueOf(start)))
+                .willReturn(okJson(JSON.writeValueAsString(
+                        Map.of("data", Map.of("count", count, "positions", positions))))));
+    }
+
+    private void stubEightfoldJob(String site, long id, String place, String html) {
+        fakeBoards.stubFor(get(urlPathEqualTo(site + "/api/pcsx/position_details"))
+                .withQueryParam("position_id", equalTo(String.valueOf(id)))
+                .willReturn(okJson(JSON.writeValueAsString(Map.of("data", Map.of("id", id, "name", "Engineer " + id,
+                        "locations", List.of(place), "efcustomTextEmploymentType", List.of("Full-Time"),
+                        "jobDescription", html))))));
+    }
+
 
     /** One page of a Workday site's India list (facet locationCountry=in), as its JSON API answers. */
     private void stubWorkdayPage(String api, int offset, int total, List<String[]> idsAndPostedOn) {
