@@ -11,13 +11,21 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>Buckets are refilled lazily: nothing runs in the background; the refill since the last call is
  * computed from the elapsed time. Safe as the only limiter while there is one process; with several
  * processes the global Telegram limit needs the shared Redis version.
+ *
+ * <p>Issue #141: a bucket is dropped once it would be full again, which is exactly what a missing bucket means, so no
+ * limit changes. Without that, every Telegram account that ever messaged the bot kept a bucket forever, and a flood of
+ * throwaway accounts grew memory without bound. The sweep runs at most every {@link #SWEEP_EVERY}.
  */
 public final class TokenBucketRateLimiter implements RateLimiter {
 
-    private record Bucket(double tokens, long updatedAtMillis) {}
+    /** {@code fullAtMillis}: when it will have refilled to capacity, after which it can be dropped. */
+    private record Bucket(double tokens, long updatedAtMillis, long fullAtMillis) {}
+
+    static final Duration SWEEP_EVERY = Duration.ofMinutes(10);
 
     private final Clock clock;
     private final ConcurrentHashMap<String, Bucket> buckets = new ConcurrentHashMap<>();
+    private volatile long nextSweepMillis = Long.MIN_VALUE;
 
     public TokenBucketRateLimiter(Clock clock) {
         this.clock = clock;
@@ -38,15 +46,37 @@ public final class TokenBucketRateLimiter implements RateLimiter {
             }
             if (tokens >= 1.0) {
                 wait[0] = Duration.ZERO;
-                return new Bucket(tokens - 1.0, now);
+                return bucket(tokens - 1.0, now, bandwidth);
             }
             double exactMillis = (1.0 - tokens) * 1000.0 / bandwidth.refillPerSecond();
             // Subtract a nanosecond before rounding up: floating-point noise (1 - 0.999 = 0.0010000000000000009)
             // would otherwise turn an exact 1 ms into 2 ms.
             long millis = (long) Math.ceil(exactMillis - 1e-6);
             wait[0] = Duration.ofMillis(Math.max(1, millis));
-            return new Bucket(tokens, now);
+            return bucket(tokens, now, bandwidth);
         });
+        if (now >= nextSweepMillis) {
+            sweep(now);
+        }
         return wait[0];
+    }
+
+    private static Bucket bucket(double tokens, long now, Bandwidth bandwidth) {
+        long untilFull = (long) Math.ceil((bandwidth.capacity() - tokens) * 1000.0 / bandwidth.refillPerSecond());
+        return new Bucket(tokens, now, now + Math.max(0, untilFull));
+    }
+
+    /**
+     * Drops the buckets that are full again. {@code removeIf} removes an entry only if it is still the one it saw, so a
+     * bucket that was just used survives.
+     */
+    private void sweep(long now) {
+        nextSweepMillis = now + SWEEP_EVERY.toMillis();
+        buckets.entrySet().removeIf(e -> e.getValue().fullAtMillis() <= now);
+    }
+
+    /** Buckets held: for tests. */
+    int size() {
+        return buckets.size();
     }
 }
