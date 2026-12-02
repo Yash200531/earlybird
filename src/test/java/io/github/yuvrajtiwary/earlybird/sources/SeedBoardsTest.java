@@ -49,6 +49,7 @@ class SeedBoardsTest {
         assertThatThrownBy(() -> parse(HEADER + "greenhouse,x,X\n")).hasMessageContaining("line 2");
         assertThatThrownBy(() -> parse(HEADER + "lever,cred,a.com,A\nlever,CRED,b.com,B\n"))
                 .hasMessageContaining("duplicate");
+        assertThatThrownBy(() -> parse(HEADER + "greenhouse,x,x.com,\"\"\n")).hasMessageContaining("company is empty");
     }
 
     /** The domain becomes part of a logo URL, so only a bare lower-case host name is accepted. */
@@ -91,5 +92,25 @@ class SeedBoardsTest {
 
         assertThat(load("/boards/discovered-boards.csv"))
                 .noneMatch(b -> seeds.contains(b.source() + "/" + b.token().toLowerCase()));
+    }
+
+    @Test
+    void parsesAFileSavedWithAByteOrderMark() throws Exception {
+        List<SeedBoard> boards = parse("\uFEFF" + HEADER + "greenhouse,acme,acme.com,Acme\n");
+
+        assertThat(boards).containsExactly(
+            new SeedBoard(Source.GREENHOUSE, "acme", "acme.com", "Acme"));
+    }
+
+    @Test
+    void unquotesCompanyNamesSavedByASpreadsheet() throws Exception {
+        List<SeedBoard> boards = parse(HEADER + """
+                greenhouse,siftstack,siftstack.com,"Sift Stack, Inc."
+                lever,quoteco,,"The ""Quote"" Co"
+                """);
+
+        assertThat(boards).containsExactly(
+            new SeedBoard(Source.GREENHOUSE, "siftstack", "siftstack.com", "Sift Stack, Inc."),
+            new SeedBoard(Source.LEVER, "quoteco", null, "The \"Quote\" Co"));
     }
 }

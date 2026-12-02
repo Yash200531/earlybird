@@ -47,6 +47,7 @@ public final class DiscoverBoardsCommand {
     public static final String FLAG = "--discover-boards";
     private static final String REPO = "src/main/resources/boards/";
     private static final String REPO_URL = "https://github.com/yuvrajtiwary-bitmesraece/earlybird";
+    private static final char BOM = '\uFEFF';
     static final int REPORT_ROWS = 300;
 
     private DiscoverBoardsCommand() {}
@@ -115,7 +116,12 @@ public final class DiscoverBoardsCommand {
         if (!Files.exists(file)) {
             return keys;
         }
-        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+        List<String> lines = new ArrayList<>(Files.readAllLines(file, StandardCharsets.UTF_8));
+        // A file saved as "CSV UTF-8" by Excel starts with a byte-order mark.
+        if (!lines.isEmpty() && !lines.get(0).isEmpty() && lines.get(0).charAt(0) == BOM) {
+            lines.set(0, lines.get(0).substring(1));
+        }
+        for (String line : lines) {
             int comment = line.indexOf('#');
             String l = (comment < 0 ? line : line.substring(0, comment)).strip();
             if (l.isEmpty() || l.equalsIgnoreCase("source,token")) {

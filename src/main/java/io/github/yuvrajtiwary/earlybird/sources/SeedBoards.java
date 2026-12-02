@@ -26,6 +26,7 @@ public final class SeedBoards {
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,99}");
     /** Same rule as the check constraint on boards.domain (V6). */
     public static final Pattern DOMAIN = Pattern.compile("[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+");
+    private static final char BOM = '\uFEFF';
 
     private SeedBoards() {}
 
@@ -49,6 +50,10 @@ public final class SeedBoards {
             String line;
             while ((line = in.readLine()) != null) {
                 lineNumber++;
+                // Excel's "CSV UTF-8" starts the file with a byte-order mark, which strip() keeps.
+                if (lineNumber == 1 && !line.isEmpty() && line.charAt(0) == BOM) {
+                    line = line.substring(1);
+                }
                 line = line.strip();
                 if (line.isEmpty() || line.startsWith("#")) {
                     continue;
@@ -72,7 +77,7 @@ public final class SeedBoards {
                 }
                 String token = parts[1].strip();
                 String domain = parts[2].strip().isEmpty() ? null : parts[2].strip();
-                String company = parts[3].strip();
+                String company = unquote(parts[3].strip());
                 if (!TOKEN.matcher(token).matches()) {
                     throw new IllegalArgumentException("line " + lineNumber + ": invalid token '" + token + "'");
                 }
@@ -89,5 +94,15 @@ public final class SeedBoards {
             }
         }
         return boards;
+    }
+
+    // Spreadsheets quote a field that has a comma or a quote, and double the quotes inside it.
+    // Only the company can contain either: the token and domain patterns allow neither.
+    private static String unquote(String field) {
+        if (field.length() >= 2 && field.startsWith("\"") && field.endsWith("\"")) {
+            String noQuotes = field.substring(1, field.length() - 1);
+            return noQuotes.replace("\"\"", "\"");
+        }
+        return field;
     }
 }

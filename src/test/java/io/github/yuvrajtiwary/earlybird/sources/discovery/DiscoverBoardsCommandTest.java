@@ -62,4 +62,15 @@ class DiscoverBoardsCommandTest {
                 .contains("| Co \\| 303 | greenhouse `co303` | 303 | 10 | – |")
                 .doesNotContain("`co4` |"); // among the 5 smallest, left out of the table
     }
+
+    @Test
+    void theIgnoreListReadsAFileSavedWithAByteOrderMark(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("discovery-ignore.csv");
+        Files.writeString(file, """
+            \uFEFFsource,token
+            greenhouse,SpamCo
+            """, StandardCharsets.UTF_8);
+
+        assertThat(DiscoverBoardsCommand.ignored(file)).containsExactly("greenhouse:spamco");
+    }
 }

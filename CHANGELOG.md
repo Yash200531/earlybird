@@ -100,6 +100,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 - On phones, the right half of the home page's **Browse live jobs** button couldn't be tapped: the picture's glow
   lay over it. Decorative layers no longer take taps
   ([#98](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/98)).
+- Seed and ignore lists saved as CSV from Excel, Google Sheets or LibreOffice now load: a leading byte-order mark
+  is skipped, and quoted company names are unquoted
+  ([#82](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/82)).
 
 ## [1.3.0] - 2026-11-30
 
