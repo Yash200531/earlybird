@@ -56,6 +56,10 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   ([#100](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/100)).
 
 ### Changed
+- Gemini's daily calls go only to jobs that could reach someone: in India or remote, a tech role, and not senior.
+  About 9 in 10 new postings are none of those and get keyword tags instead, and a call now carries up to 15 jobs.
+  The nightly catch-up uses Gemini only while more than 100 of the day's calls are left, so new jobs keep theirs.
+  On 2026-12-01 the budget ran out by 03:30 IST ([#116](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/116)).
 - Boards that post fresher, junior and intern tech jobs are checked first, and only tech jobs make a board busy,
   so the same hourly check budget goes to the jobs users want. Quiet boards are checked more often too, every 21
   minutes instead of 27 ([#100](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/100)).
@@ -74,6 +78,8 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   [#106](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/106)).
 
 ### Fixed
+- The keyword tagger no longer counts a job located outside India ("Seattle, WA") as remote from India because its
+  description says "remote" ([#116](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/116)).
 - A new board's jobs from the last two days are tagged and matched straight away even when its list carries no
   descriptions, as on Workday, instead of waiting for the nightly catch-up
   ([#112](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/112)).
