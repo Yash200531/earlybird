@@ -65,6 +65,7 @@ class TaggingWorkerTest {
         }).when(transaction).executeWithoutResult(any());
         when(bus.publish(any(), any(), any())).thenReturn(CompletableFuture.completedFuture(null));
         when(gemini.tag(anyList())).thenAnswer(call -> answerAll(call.getArgument(0)));
+        when(budget.remainingToday()).thenReturn(400); // a fresh day, unless a test says otherwise
     }
 
     /** Gemini answers for every posting it's asked about. */
@@ -105,7 +106,31 @@ class TaggingWorkerTest {
         assertThat(savedTaggers()).containsEntry(sde.id(), Tagger.GEMINI).containsEntry(abroad.id(), Tagger.FALLBACK)
                 .containsEntry(senior.id(), Tagger.FALLBACK).containsEntry(sales.id(), Tagger.FALLBACK);
         assertThat(meters.counter("earlybird.gemini.skipped", "reason", "screened").count()).isEqualTo(3);
-        verify(budget, never()).remainingToday(); // all new, so the reserve never comes into it
+        verify(budget).remainingToday(); // once per claim, however many it asks about
+    }
+
+    @Test
+    void nothingWorthAskingAboutNeedsNoBudgetLookup() {
+        worker.tagBatch(List.of(posting("Account Executive", "Mumbai, India", NOW)));
+
+        verify(budget, never()).remainingToday();
+        verify(gemini, never()).tag(anyList());
+    }
+
+    /** Issue #129: resumes share the budget, and a new user's resume matters more than one more Gemini tag. */
+    @Test
+    void theDaysLastCallsAreLeftForResumes() {
+        Posting fresh = posting("Software Engineer", "Pune", NOW);
+
+        when(budget.remainingToday()).thenReturn(TaggingWorker.RESUME_RESERVE);
+        worker.tagBatch(List.of(fresh));
+        verify(gemini, never()).tag(anyList());
+        assertThat(savedTaggers()).containsEntry(fresh.id(), Tagger.FALLBACK);
+        assertThat(meters.counter("earlybird.gemini.skipped", "reason", "resumes").count()).isEqualTo(1);
+
+        when(budget.remainingToday()).thenReturn(TaggingWorker.RESUME_RESERVE + 1);
+        worker.tagBatch(List.of(fresh));
+        verify(gemini).tag(List.of(fresh));
     }
 
     @Test

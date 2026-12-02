@@ -41,7 +41,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>Per claim of up to {@value #CLAIM} postings (issue #116): only postings that could reach a user go to Gemini
  * ({@link TagTriage}), in calls of up to {@value #BATCH}. Postings first seen over an hour ago, such as the nightly
  * catch-up's, go only while more than {@value TagTriage#BACKLOG_RESERVE} calls are left today, so new jobs keep
- * theirs. Postings Gemini didn't answer for are retried once in a half-size call; whatever is still missing, the
+ * theirs, and no posting takes the day's last {@value #RESUME_RESERVE}, which are for resumes (issue #129). Postings
+ * Gemini didn't answer for are retried once in a half-size call; whatever is still missing, the
  * screened-out postings, and everything once Gemini is down or the budget is spent, go to the keyword tagger. Tags
  * and the cleared description are written in one transaction, then PostingEnriched is published (and marked
  * published once the bus has it; if not, the outbox relay publishes it later).
@@ -54,7 +55,16 @@ public class TaggingWorker implements InitializingBean, SmartLifecycle {
     static final int BATCH = JobTagger.MAX_BATCH;
     /** Postings claimed at once. Most need no call, so a claim of three calls' worth keeps the calls full. */
     static final int CLAIM = 3 * BATCH;
-    static final Duration BATCH_WINDOW = Duration.ofSeconds(10);
+    /**
+     * After the first new posting, how long to wait for the rest of its tick (issue #129). A tick's board checks
+     * take 30-45 s and find new jobs throughout; 10 s split a third of the ticks over two or three calls.
+     */
+    static final Duration BATCH_WINDOW = Duration.ofSeconds(45);
+    /**
+     * The day's last calls, left for resumes (issue #129): resume parsing shares the budget, and a new user whose
+     * resume can't be read has a poor first day. Tagging falls back to keywords instead.
+     */
+    static final int RESUME_RESERVE = 20;
     static final Duration SWEEP_INTERVAL = Duration.ofSeconds(30);
     static final Duration LEASE = Duration.ofMinutes(5);
     /** Older untagged postings aren't worth a Gemini call; retention clears them. */
@@ -119,11 +129,12 @@ public class TaggingWorker implements InitializingBean, SmartLifecycle {
         while (running) {
             try {
                 drain();
-                // Wait for a doorbell (or the next sweep); then give the batch up to 10 s to fill.
+                // Wait for a doorbell (or the next sweep); then give the rest of the tick up to 45 s to arrive, so
+                // its postings share one claim and as few calls as possible.
                 if (doorbell.tryAcquire(SWEEP_INTERVAL.toMillis(), TimeUnit.MILLISECONDS)) {
                     long deadline = System.nanoTime() + BATCH_WINDOW.toNanos();
                     int rung = 1;
-                    while (rung < BATCH && doorbell.tryAcquire(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS)) {
+                    while (rung < CLAIM && doorbell.tryAcquire(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS)) {
                         rung++;
                     }
                     doorbell.drainPermits();
@@ -161,20 +172,23 @@ public class TaggingWorker implements InitializingBean, SmartLifecycle {
         List<Posting> ask = new ArrayList<>();
         int screened = 0;
         int spared = 0;
-        Boolean backlogMayAsk = null; // looked up once, and only if an older posting needs it
+        int forResumes = 0;
+        int left = -1; // calls left today: looked up once, and only if a posting is worth asking about
         for (Posting p : batch) {
             if (!TagTriage.worthAsking(p)) {
                 screened++;
                 continue;
             }
-            if (!TagTriage.isFresh(p, now)) {
-                if (backlogMayAsk == null) {
-                    backlogMayAsk = budget.remainingToday() > TagTriage.BACKLOG_RESERVE;
-                }
-                if (!backlogMayAsk) {
-                    spared++;
-                    continue;
-                }
+            if (left < 0) {
+                left = budget.remainingToday();
+            }
+            if (left <= RESUME_RESERVE) {
+                forResumes++;
+                continue;
+            }
+            if (!TagTriage.isFresh(p, now) && left <= TagTriage.BACKLOG_RESERVE) {
+                spared++;
+                continue;
             }
             ask.add(p);
         }
@@ -186,6 +200,7 @@ public class TaggingWorker implements InitializingBean, SmartLifecycle {
         }
         meters.counter("earlybird.gemini.skipped", "reason", "screened").increment(screened);
         meters.counter("earlybird.gemini.skipped", "reason", "reserve").increment(spared);
+        meters.counter("earlybird.gemini.skipped", "reason", "resumes").increment(forResumes);
         for (Posting p : batch) {
             PostingTags t = result.containsKey(p.id()) ? result.get(p.id()) : fallback.tag(p, now);
             transaction.executeWithoutResult(status -> {
@@ -198,8 +213,8 @@ public class TaggingWorker implements InitializingBean, SmartLifecycle {
             }
             publish(t);
         }
-        log.info("Tagged {} postings ({} by Gemini; {} couldn't reach a user, {} older ones left the calls to new jobs)",
-                batch.size(), result.size(), screened, spared);
+        log.info("Tagged {} postings ({} by Gemini; {} couldn't reach a user, {} older ones left the calls to new jobs, "
+                + "{} left the day's last calls to resumes)", batch.size(), result.size(), screened, spared, forResumes);
     }
 
     /** One call for up to {@value #BATCH} postings, plus one retry for any it left out; false if Gemini failed. */
