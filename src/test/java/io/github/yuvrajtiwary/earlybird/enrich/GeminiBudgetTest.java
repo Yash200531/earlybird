@@ -17,4 +17,12 @@ class GeminiBudgetTest {
         assertThat(GeminiBudget.quotaDay(Instant.parse("2026-07-10T06:59:59Z"))).isEqualTo(LocalDate.of(2026, 7, 9));
         assertThat(GeminiBudget.quotaDay(Instant.parse("2026-07-10T07:00:00Z"))).isEqualTo(LocalDate.of(2026, 7, 10));
     }
+
+    /** Issue #116: the budget notice says when Gemini is back, which is midnight Pacific. */
+    @Test
+    void theBudgetResetsAtMidnightPacific() {
+        assertThat(GeminiBudget.nextReset(Instant.parse("2026-12-01T22:00:00Z"))).isEqualTo("2026-12-02T08:00:00Z");
+        assertThat(GeminiBudget.nextReset(Instant.parse("2026-12-02T08:00:00Z"))).isEqualTo("2026-12-03T08:00:00Z");
+        assertThat(GeminiBudget.nextReset(Instant.parse("2026-07-10T06:00:00Z"))).isEqualTo("2026-07-10T07:00:00Z");
+    }
 }

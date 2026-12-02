@@ -14,6 +14,9 @@ import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -28,15 +31,18 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The enricher (spec 3.7): tags new postings in batches of up to 15, or whatever has arrived after 10 seconds.
+ * The enricher (spec 3.7): tags new postings as they arrive, waiting up to 10 seconds for more to join a batch.
  *
  * <p>The postings table is the work queue: a posting needs tagging while it still has a description. A
  * PostingDiscovered event is only a doorbell that starts a batch early, and a sweep every 30 s finds anything
  * whose event never arrived (a restart, a lost message, the backlog from before this existed). So no event
  * can lose work, and tagging twice is impossible: tagging clears the description.
  *
- * <p>Per batch: Gemini; postings it didn't answer for are retried once in a half-size batch; whatever is
- * still missing, or everything if Gemini is down or the budget is spent, goes to the keyword tagger. Tags
+ * <p>Per claim of up to {@value #CLAIM} postings (issue #116): only postings that could reach a user go to Gemini
+ * ({@link TagTriage}), in calls of up to {@value #BATCH}. Postings first seen over an hour ago, such as the nightly
+ * catch-up's, go only while more than {@value TagTriage#BACKLOG_RESERVE} calls are left today, so new jobs keep
+ * theirs. Postings Gemini didn't answer for are retried once in a half-size call; whatever is still missing, the
+ * screened-out postings, and everything once Gemini is down or the budget is spent, go to the keyword tagger. Tags
  * and the cleared description are written in one transaction, then PostingEnriched is published (and marked
  * published once the bus has it; if not, the outbox relay publishes it later).
  */
@@ -44,18 +50,23 @@ public class TaggingWorker implements InitializingBean, SmartLifecycle {
 
     private static final Logger log = LoggerFactory.getLogger(TaggingWorker.class);
 
+    /** Postings per Gemini call. */
     static final int BATCH = JobTagger.MAX_BATCH;
+    /** Postings claimed at once. Most need no call, so a claim of three calls' worth keeps the calls full. */
+    static final int CLAIM = 3 * BATCH;
     static final Duration BATCH_WINDOW = Duration.ofSeconds(10);
     static final Duration SWEEP_INTERVAL = Duration.ofSeconds(30);
     static final Duration LEASE = Duration.ofMinutes(5);
     /** Older untagged postings aren't worth a Gemini call; retention clears them. */
     static final Duration MAX_AGE = Duration.ofDays(7);
+    private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
 
     private final PostingRepository postings;
     private final PostingTagsRepository tags;
     private final TransactionTemplate transaction;
     private final JobTagger gemini;
     private final FallbackTagger fallback;
+    private final GeminiBudget budget;
     private final EventBus bus;
     private final HiringRanking hiring;
     private final AdminNotifier admin;
@@ -67,13 +78,14 @@ public class TaggingWorker implements InitializingBean, SmartLifecycle {
     private Thread thread;
 
     public TaggingWorker(PostingRepository postings, PostingTagsRepository tags, TransactionTemplate transaction,
-            JobTagger gemini, FallbackTagger fallback, EventBus bus, HiringRanking hiring, AdminNotifier admin,
-            Clock clock, MeterRegistry meters, boolean autoStart) {
+            JobTagger gemini, FallbackTagger fallback, GeminiBudget budget, EventBus bus, HiringRanking hiring,
+            AdminNotifier admin, Clock clock, MeterRegistry meters, boolean autoStart) {
         this.postings = postings;
         this.tags = tags;
         this.transaction = transaction;
         this.gemini = gemini;
         this.fallback = fallback;
+        this.budget = budget;
         this.bus = bus;
         this.hiring = hiring;
         this.admin = admin;
@@ -131,13 +143,13 @@ public class TaggingWorker implements InitializingBean, SmartLifecycle {
         int total = 0;
         while (true) {
             Instant now = clock.instant();
-            List<Posting> batch = postings.claimUntagged(BATCH, now, LEASE, now.minus(MAX_AGE));
-            if (batch.isEmpty()) {
+            List<Posting> claimed = postings.claimUntagged(CLAIM, now, LEASE, now.minus(MAX_AGE));
+            if (claimed.isEmpty()) {
                 break;
             }
-            tagBatch(batch);
-            total += batch.size();
-            if (batch.size() < BATCH) {
+            tagBatch(claimed);
+            total += claimed.size();
+            if (claimed.size() < CLAIM) {
                 break;
             }
         }
@@ -145,23 +157,35 @@ public class TaggingWorker implements InitializingBean, SmartLifecycle {
     }
 
     void tagBatch(List<Posting> batch) {
-        Map<UUID, PostingTags> result = new HashMap<>();
-        try {
-            result.putAll(gemini.tag(batch));
-            List<Posting> missing = batch.stream().filter(p -> !result.containsKey(p.id())).toList();
-            if (!missing.isEmpty()) {
-                List<Posting> retry = missing.subList(0, Math.min(missing.size(), Math.max(1, BATCH / 2)));
-                result.putAll(gemini.tag(retry));
+        Instant now = clock.instant();
+        List<Posting> ask = new ArrayList<>();
+        int screened = 0;
+        int spared = 0;
+        Boolean backlogMayAsk = null; // looked up once, and only if an older posting needs it
+        for (Posting p : batch) {
+            if (!TagTriage.worthAsking(p)) {
+                screened++;
+                continue;
             }
-        } catch (GeminiException e) {
-            if (e.kind() == GeminiException.Kind.BUDGET_EXHAUSTED) {
-                admin.notifyOncePerDay("gemini-budget",
-                        "Gemini's daily budget is used up; tagging uses the keyword fallback until it resets.");
-            } else {
-                log.warn("Gemini tagging failed ({}), using the fallback for {} postings", e.getMessage(), batch.size() - result.size());
+            if (!TagTriage.isFresh(p, now)) {
+                if (backlogMayAsk == null) {
+                    backlogMayAsk = budget.remainingToday() > TagTriage.BACKLOG_RESERVE;
+                }
+                if (!backlogMayAsk) {
+                    spared++;
+                    continue;
+                }
+            }
+            ask.add(p);
+        }
+        Map<UUID, PostingTags> result = new HashMap<>();
+        for (int from = 0; from < ask.size(); from += BATCH) {
+            if (!askGemini(ask.subList(from, Math.min(from + BATCH, ask.size())), result)) {
+                break; // Gemini is down or the budget is spent: the rest get keyword tags
             }
         }
-        Instant now = clock.instant();
+        meters.counter("earlybird.gemini.skipped", "reason", "screened").increment(screened);
+        meters.counter("earlybird.gemini.skipped", "reason", "reserve").increment(spared);
         for (Posting p : batch) {
             PostingTags t = result.containsKey(p.id()) ? result.get(p.id()) : fallback.tag(p, now);
             transaction.executeWithoutResult(status -> {
@@ -174,7 +198,30 @@ public class TaggingWorker implements InitializingBean, SmartLifecycle {
             }
             publish(t);
         }
-        log.info("Tagged {} postings ({} by Gemini)", batch.size(), result.size());
+        log.info("Tagged {} postings ({} by Gemini; {} couldn't reach a user, {} older ones left the calls to new jobs)",
+                batch.size(), result.size(), screened, spared);
+    }
+
+    /** One call for up to {@value #BATCH} postings, plus one retry for any it left out; false if Gemini failed. */
+    private boolean askGemini(List<Posting> chunk, Map<UUID, PostingTags> result) {
+        try {
+            result.putAll(gemini.tag(chunk));
+            List<Posting> missing = chunk.stream().filter(p -> !result.containsKey(p.id())).toList();
+            if (!missing.isEmpty()) {
+                List<Posting> retry = missing.subList(0, Math.min(missing.size(), Math.max(1, BATCH / 2)));
+                result.putAll(gemini.tag(retry));
+            }
+            return true;
+        } catch (GeminiException e) {
+            if (e.kind() == GeminiException.Kind.BUDGET_EXHAUSTED) {
+                String resets = DateTimeFormatter.ofPattern("HH:mm").format(budget.nextReset().atZone(IST));
+                admin.notifyOncePerDay("gemini-budget", "Gemini's daily budget is used up. New jobs are tagged by "
+                        + "keywords until it resets at " + resets + " IST, and alerts carry on.");
+            } else {
+                log.warn("Gemini tagging failed ({}), using the fallback for {} postings", e.getMessage(), chunk.size());
+            }
+            return false;
+        }
     }
 
     /** Outbox-lite: marked published only once the bus has the event; otherwise the relay publishes it later. */

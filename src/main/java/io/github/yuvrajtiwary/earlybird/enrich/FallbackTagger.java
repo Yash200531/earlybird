@@ -175,7 +175,9 @@ public class FallbackTagger {
 
     /**
      * Single words are trusted only in the location field. Descriptions say "global" about the company all the
-     * time ("a global leader in…"), so there only explicit phrases count.
+     * time ("a global leader in…"), so there only explicit phrases count. A location that names a place outside
+     * India with no remote word of its own ("Seattle, WA") makes a "remote" found elsewhere mean remote around that
+     * place: country scope with no country, which isn't open to India. Unknown scope would be (issue #116).
      */
     private static RemoteScope remoteScope(String location, String description, List<String> countries) {
         if (words("worldwide|anywhere|global").matcher(location).find()
@@ -185,7 +187,10 @@ public class FallbackTagger {
         if (words("apac|asia|emea|europe|americas|latam|north america").matcher(location).find()) {
             return RemoteScope.REGION;
         }
-        return countries.size() == 1 ? RemoteScope.COUNTRY : RemoteScope.UNKNOWN;
+        if (countries.size() == 1 || (!location.isBlank() && !TagTriage.placeCouldFit(location))) {
+            return RemoteScope.COUNTRY;
+        }
+        return RemoteScope.UNKNOWN;
     }
 
     private static List<String> countries(String location) {
