@@ -49,10 +49,13 @@ import tools.jackson.databind.ObjectMapper;
  *   <li><b>Descriptions</b> come one detail call per new job, about 3 KB, never for the whole list.
  * </ul>
  *
- * <p>Polite to each data centre (issue #120). Workday answered 429 when checks bunched up on its busiest data centres
- * (wd1, wd5), so every call waits for its data centre's next slot, at most one every {@link #CLUSTER_GAP}. After a 429
- * the data centre cools down: its calls fail at once, without being sent, for {@link #COOL_DOWN} (or its Retry-After,
- * up to {@link #MAX_COOL_DOWN}), and their boards back off as for any 429.
+ * <p>Polite to Workday as a whole (issues #120, #124). Workday limits a client across all its sites and data centres.
+ * On 2026-12-02 it answered 429 to wd1, wd3, wd5 and wd108 in the same minute, and to a site called twice an hour. So
+ * every call, to any site, waits for one shared slot, at most one every {@link #GAP}. After a 429, Workday gets no
+ * calls for {@link #PAUSE}. The pause doubles while 429s keep coming, up to {@link #MAX_PAUSE} (a longer Retry-After
+ * is honoured up to the same cap), and the next answered call resets it. A call due during the pause isn't sent: it
+ * fails with {@link Kind#DEFERRED}, and its board simply waits for the pause to end. Only the 429 itself counts as a
+ * failed check.
  */
 public final class WorkdaySource implements JobSource {
 
@@ -71,10 +74,11 @@ public final class WorkdaySource implements JobSource {
     static final int MAX_PAGES_FULL = 50;
     static final String FULL_LIST_MARK = "full:";
     static final ZoneId IST = ZoneId.of("Asia/Kolkata");
-    /** The least time between two calls to one data centre (wd1, wd5, ...). */
-    static final Duration CLUSTER_GAP = Duration.ofSeconds(1);
-    static final Duration COOL_DOWN = Duration.ofMinutes(2);
-    static final Duration MAX_COOL_DOWN = Duration.ofMinutes(10);
+    /** The least time between two Workday calls, to any site. */
+    static final Duration GAP = Duration.ofSeconds(1);
+    /** No calls this long after a 429; doubled for each further 429 in a row. */
+    static final Duration PAUSE = Duration.ofMinutes(2);
+    static final Duration MAX_PAUSE = Duration.ofMinutes(10);
 
     private static final Pattern TOKEN = Pattern.compile("([a-z0-9][a-z0-9-]*)\\.(wd\\d{1,3})\\.([A-Za-z0-9][A-Za-z0-9_-]*)");
     private static final Pattern DAYS_AGO = Pattern.compile("(\\d+)\\+?\\s+days?\\s+ago", Pattern.CASE_INSENSITIVE);
@@ -87,13 +91,19 @@ public final class WorkdaySource implements JobSource {
     private final Duration gap;
     /** The India filter of each board, by token: facet parameter to value ids. Empty = no jobs in India now. */
     private final Map<String, Map<String, List<String>>> indiaFilters = new ConcurrentHashMap<>();
-    private final Map<String, DataCentre> dataCentres = new ConcurrentHashMap<>();
+    /** Guards the three fields below, which every site shares (issue #124). */
+    private final Object gate = new Object();
+    /** System.nanoTime() of the next free slot. */
+    private long nextSlot = Long.MIN_VALUE;
+    private Instant pausedUntil = Instant.MIN;
+    /** 429s since the last answered call. */
+    private int strikes;
 
     public WorkdaySource(SourceHttp http, ObjectMapper mapper, String baseUrlTemplate, Clock clock) {
-        this(http, mapper, baseUrlTemplate, clock, CLUSTER_GAP);
+        this(http, mapper, baseUrlTemplate, clock, GAP);
     }
 
-    /** @param gap the least time between two calls to one data centre; tests use zero */
+    /** @param gap the least time between two Workday calls; tests use zero */
     WorkdaySource(SourceHttp http, ObjectMapper mapper, String baseUrlTemplate, Clock clock, Duration gap) {
         if (!baseUrlTemplate.contains("{host}")) {
             throw new IllegalArgumentException("Workday base URL needs a {host} placeholder: " + baseUrlTemplate);
@@ -121,11 +131,6 @@ public final class WorkdaySource implements JobSource {
             }
             return new Site(m.group(1), m.group(1) + "." + m.group(2), m.group(3));
         }
-
-        /** The data centre, e.g. {@code wd5}. */
-        String dataCentre() {
-            return host.substring(host.indexOf('.') + 1);
-        }
     }
 
     @Override
@@ -139,7 +144,7 @@ public final class WorkdaySource implements JobSource {
 
         Map<String, List<String>> india = full ? null : indiaFilters.get(token);
         if (india == null) {
-            india = indiaFilter(page(site, list, Map.of(), 0).path("facets"));
+            india = indiaFilter(page(list, Map.of(), 0).path("facets"));
             indiaFilters.put(token, india);
         }
         String nextEtag = full ? today : etag;
@@ -152,7 +157,7 @@ public final class WorkdaySource implements JobSource {
         boolean complete = false;
         int maxPages = full ? MAX_PAGES_FULL : MAX_PAGES_RECENT;
         for (int page = 0; page < maxPages; page++) {
-            JsonNode body = page(site, list, india, page * PAGE_SIZE);
+            JsonNode body = page(list, india, page * PAGE_SIZE);
             if (page == 0) {
                 total = body.path("total").asInt(0); // only the first page says it
             }
@@ -200,7 +205,7 @@ public final class WorkdaySource implements JobSource {
             JsonNode info;
             try {
                 URI uri = detail;
-                SourceHttp.Result<JsonNode> answer = call(site, () -> http.get(uri, null, in -> mapper.readTree(in)));
+                SourceHttp.Result<JsonNode> answer = call(() -> http.get(uri, null, in -> mapper.readTree(in)));
                 info = answer instanceof SourceHttp.Result.Ok<JsonNode>(JsonNode body, String ignored)
                         ? body.path("jobPostingInfo") : null;
             } catch (SourceException e) {
@@ -222,35 +227,27 @@ public final class WorkdaySource implements JobSource {
         return baseUrlTemplate.replace("{host}", site.host());
     }
 
-    private JsonNode page(Site site, URI list, Map<String, List<String>> facets, int offset) {
+    private JsonNode page(URI list, Map<String, List<String>> facets, int offset) {
         Map<String, Object> request = new LinkedHashMap<>();
         request.put("appliedFacets", facets);
         request.put("limit", PAGE_SIZE);
         request.put("offset", offset);
         request.put("searchText", "");
         String json = mapper.writeValueAsString(request);
-        return call(site, () -> http.post(list, json, in -> mapper.readTree(in)));
+        return call(() -> http.post(list, json, in -> mapper.readTree(in)));
     }
 
-    /** When a data centre may next be called, and until when it is cooling down after a 429. */
-    private static final class DataCentre {
-        long nextSlot = Long.MIN_VALUE; // System.nanoTime() of the next free slot
-        Instant coolingUntil = Instant.MIN;
-    }
-
-    /** Waits for the data centre's next slot and makes the call; a 429 starts its cool-down. */
-    private <T> T call(Site site, Supplier<T> request) {
-        DataCentre dc = dataCentres.computeIfAbsent(site.dataCentre(), k -> new DataCentre());
+    /**
+     * Waits for Workday's next free slot and makes the call. During a pause after a 429 the call isn't sent, even if
+     * the 429 came while it waited its turn; a 429 starts or lengthens the pause, and an answered call resets it.
+     */
+    private <T> T call(Supplier<T> request) {
         long wait;
-        synchronized (dc) {
-            Instant now = clock.instant();
-            if (now.isBefore(dc.coolingUntil)) {
-                throw new SourceException(Kind.RATE_LIMITED, 429, Duration.between(now, dc.coolingUntil),
-                        "Workday " + site.dataCentre() + " is cooling down after a 429; not sent", null);
-            }
+        synchronized (gate) {
+            refuseWhilePaused();
             long t = System.nanoTime();
-            long slot = dc.nextSlot == Long.MIN_VALUE || dc.nextSlot - t < 0 ? t : dc.nextSlot;
-            dc.nextSlot = slot + gap.toNanos();
+            long slot = nextSlot == Long.MIN_VALUE || nextSlot - t < 0 ? t : nextSlot;
+            nextSlot = slot + gap.toNanos();
             wait = slot - t;
         }
         if (wait > 0) {
@@ -260,21 +257,52 @@ public final class WorkdaySource implements JobSource {
                 Thread.currentThread().interrupt();
                 throw new SourceException(Kind.NETWORK, 0, null, "interrupted", e);
             }
+            synchronized (gate) {
+                refuseWhilePaused();
+            }
         }
         try {
-            return request.get();
+            T answer = request.get();
+            synchronized (gate) {
+                strikes = 0;
+            }
+            return answer;
         } catch (SourceException e) {
             if (e.kind() == Kind.RATE_LIMITED) {
-                Duration pause = e.retryAfter() == null || e.retryAfter().compareTo(COOL_DOWN) < 0 ? COOL_DOWN
-                        : e.retryAfter().compareTo(MAX_COOL_DOWN) > 0 ? MAX_COOL_DOWN : e.retryAfter();
-                synchronized (dc) {
-                    Instant until = clock.instant().plus(pause);
-                    if (until.isAfter(dc.coolingUntil)) {
-                        dc.coolingUntil = until;
-                    }
-                }
+                pause(e.retryAfter());
             }
             throw e;
+        }
+    }
+
+    private void refuseWhilePaused() {
+        Instant now = clock.instant();
+        if (now.isBefore(pausedUntil)) {
+            throw new SourceException(Kind.DEFERRED, 0, Duration.between(now, pausedUntil),
+                    "Workday is pausing after a 429; not sent", null);
+        }
+    }
+
+    /**
+     * Starts a pause: {@link #PAUSE}, doubled for each 429 in a row before this one, or the Retry-After if longer, at
+     * most {@link #MAX_PAUSE}. Calls already on their way when the pause began may come back 429 too; they don't
+     * double it again.
+     */
+    private void pause(Duration retryAfter) {
+        synchronized (gate) {
+            Instant now = clock.instant();
+            if (now.isBefore(pausedUntil)) {
+                return;
+            }
+            Duration pause = PAUSE.multipliedBy(1L << Math.min(strikes, 4));
+            if (retryAfter != null && retryAfter.compareTo(pause) > 0) {
+                pause = retryAfter;
+            }
+            if (pause.compareTo(MAX_PAUSE) > 0) {
+                pause = MAX_PAUSE;
+            }
+            strikes++;
+            pausedUntil = now.plus(pause);
         }
     }
 

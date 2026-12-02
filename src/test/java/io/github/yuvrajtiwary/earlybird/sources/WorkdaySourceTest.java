@@ -236,36 +236,115 @@ class WorkdaySourceTest {
         }
     }
 
-    /** Issue #120: calls to one data centre are spaced out, so checks that bunch up don't burst. */
+    // Issues #120 and #124: Workday limits a client across all its data centres, so the pace and the pause are shared.
+
+    /** A site on wd1, another data centre than NVIDIA's wd5, with no jobs in India: one call per check. */
+    private static final String OTHER = "acme.wd1.Careers";
+    private static final String OTHER_API = "/workday/acme.wd1/wday/cxs/acme/Careers/jobs";
+
+    private void stubOtherSite() {
+        wm.stubFor(post(urlPathEqualTo(OTHER_API)).willReturn(okJson("""
+                {"total": 3, "jobPostings": [], "facets": [{"facetParameter": "locationCountry", "values": [
+                  {"descriptor": "United States of America", "id": "bc33", "count": 3}]}]}""")));
+    }
+
+    private WorkdaySource sourceWith(Clock clock, Duration gap) {
+        return new WorkdaySource(new SourceHttp(TestHttp.USER_AGENT), TestHttp.MAPPER,
+                wm.baseUrl() + "/workday/{host}", clock, gap);
+    }
+
+    /** NVIDIA's list now answers 429, Retry-After as given (or none). */
+    private void nvidiaSays429(String retryAfter) {
+        var answer = aResponse().withStatus(429);
+        wm.stubFor(post(urlPathEqualTo(API + "/jobs")).atPriority(1)
+                .willReturn(retryAfter == null ? answer : answer.withHeader("Retry-After", retryAfter)));
+    }
+
+    private void nvidiaAnswersAgain() {
+        wm.removeStub(wm.getStubMappings().stream().filter(m -> Integer.valueOf(1).equals(m.getPriority()))
+                .findFirst().orElseThrow());
+    }
+
+    private static void assertKind(Runnable call, Kind kind) {
+        assertThatThrownBy(call::run).isInstanceOfSatisfying(SourceException.class,
+                e -> assertThat(e.kind()).isEqualTo(kind));
+    }
+
+    /** Pausing: not sent, and the board learns how long the pause has left. */
+    private static void assertPausedFor(Runnable call, Duration left) {
+        assertThatThrownBy(call::run).isInstanceOfSatisfying(SourceException.class, e -> {
+            assertThat(e.kind()).isEqualTo(Kind.DEFERRED);
+            assertThat(e.retryAfter()).isEqualTo(left);
+            assertThat(e).hasMessageContaining("not sent");
+        });
+    }
+
     @Test
-    void callsToOneDataCentreWaitForTheirTurn() {
-        WorkdaySource paced = new WorkdaySource(new SourceHttp(TestHttp.USER_AGENT), TestHttp.MAPPER,
-                wm.baseUrl() + "/workday/{host}", Clock.fixed(NOW, ZoneOffset.UTC), Duration.ofMillis(300));
+    void callsToEveryWorkdaySiteShareOnePace() {
+        stubOtherSite();
+        WorkdaySource paced = sourceWith(Clock.fixed(NOW, ZoneOffset.UTC), Duration.ofMillis(300));
         long start = System.nanoTime();
 
         paced.fetch(TOKEN, null, false); // the facets, then two pages of India jobs: three calls to wd5
+        paced.fetch(OTHER, null, false); // one call to wd1, which still waits its turn after them
 
-        assertThat(Duration.ofNanos(System.nanoTime() - start)).isGreaterThanOrEqualTo(Duration.ofMillis(600));
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isGreaterThanOrEqualTo(Duration.ofMillis(900));
     }
 
-    /** Issue #120: after a 429, the data centre gets no more calls until its cool-down ends. */
     @Test
-    void a429CoolsTheDataCentreDownWithoutSendingMoreCalls() {
+    void a429PausesEveryWorkdaySiteWithoutSendingMoreCalls() {
+        stubOtherSite();
         MutableClock clock = new MutableClock(NOW);
-        WorkdaySource cooling = new WorkdaySource(new SourceHttp(TestHttp.USER_AGENT), TestHttp.MAPPER,
-                wm.baseUrl() + "/workday/{host}", clock, Duration.ZERO);
-        wm.stubFor(post(urlPathEqualTo(API + "/jobs")).atPriority(1).willReturn(aResponse().withStatus(429)));
+        WorkdaySource pausing = sourceWith(clock, Duration.ZERO);
+        nvidiaSays429(null);
 
-        assertThatThrownBy(() -> cooling.fetch(TOKEN, null, false)).isInstanceOfSatisfying(SourceException.class,
-                e -> assertThat(e.kind()).isEqualTo(Kind.RATE_LIMITED));
-        assertThatThrownBy(() -> cooling.fetch(TOKEN, null, false)).isInstanceOfSatisfying(SourceException.class,
-                e -> assertThat(e).hasMessageContaining("cooling down").extracting(SourceException::kind)
-                        .isEqualTo(Kind.RATE_LIMITED));
+        assertKind(() -> pausing.fetch(TOKEN, null, false), Kind.RATE_LIMITED);
+        clock.advance(Duration.ofSeconds(30));
+        assertPausedFor(() -> pausing.fetch(OTHER, null, false), WorkdaySource.PAUSE.minusSeconds(30));
         wm.verify(1, postRequestedFor(urlPathEqualTo(API + "/jobs")));
+        wm.verify(0, postRequestedFor(urlPathEqualTo(OTHER_API)));
 
-        clock.advance(WorkdaySource.COOL_DOWN);
-        wm.removeStub(wm.getStubMappings().stream().filter(m -> Integer.valueOf(1).equals(m.getPriority()))
-                .findFirst().orElseThrow());
-        assertThat(((FetchResult.Jobs) cooling.fetch(TOKEN, null, false)).jobs()).hasSize(21);
+        clock.advance(WorkdaySource.PAUSE.minusSeconds(30));
+        assertThat(((FetchResult.Jobs) pausing.fetch(OTHER, null, false)).jobs()).isEmpty();
+        wm.verify(1, postRequestedFor(urlPathEqualTo(OTHER_API)));
+    }
+
+    @Test
+    void thePauseDoublesWhile429sKeepComingAndAnAnsweredCallResetsIt() {
+        stubOtherSite();
+        MutableClock clock = new MutableClock(NOW);
+        WorkdaySource pausing = sourceWith(clock, Duration.ZERO);
+        nvidiaSays429(null);
+
+        assertKind(() -> pausing.fetch(TOKEN, null, false), Kind.RATE_LIMITED); // 2 minutes
+        clock.advance(WorkdaySource.PAUSE);
+        assertKind(() -> pausing.fetch(TOKEN, null, false), Kind.RATE_LIMITED); // 4 minutes
+        assertPausedFor(() -> pausing.fetch(OTHER, null, false), WorkdaySource.PAUSE.multipliedBy(2));
+
+        clock.advance(WorkdaySource.PAUSE.multipliedBy(2));
+        pausing.fetch(OTHER, null, false); // answered: the next 429 starts from 2 minutes again
+        assertKind(() -> pausing.fetch(TOKEN, null, false), Kind.RATE_LIMITED);
+        assertPausedFor(() -> pausing.fetch(OTHER, null, false), WorkdaySource.PAUSE);
+
+        clock.advance(WorkdaySource.PAUSE);
+        nvidiaAnswersAgain();
+        assertThat(((FetchResult.Jobs) pausing.fetch(TOKEN, null, false)).jobs()).hasSize(21);
+    }
+
+    @Test
+    void aLongerRetryAfterIsHonouredUpToTenMinutes() {
+        stubOtherSite();
+        MutableClock clock = new MutableClock(NOW);
+        WorkdaySource pausing = sourceWith(clock, Duration.ZERO);
+
+        nvidiaSays429("300");
+        assertKind(() -> pausing.fetch(TOKEN, null, false), Kind.RATE_LIMITED);
+        assertPausedFor(() -> pausing.fetch(OTHER, null, false), Duration.ofMinutes(5));
+
+        clock.advance(Duration.ofMinutes(5));
+        nvidiaAnswersAgain();
+        nvidiaSays429("3600");
+        assertKind(() -> pausing.fetch(TOKEN, null, false), Kind.RATE_LIMITED);
+        assertPausedFor(() -> pausing.fetch(OTHER, null, false), WorkdaySource.MAX_PAUSE);
     }
 }
