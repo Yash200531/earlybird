@@ -65,7 +65,7 @@ public final class WorkdaySource implements JobSource {
     static final int PAGE_SIZE = 20;
     /**
      * A regular check stops at the page holding a job posted this many days ago or more. Boards are checked at
-     * least every 30 minutes, so anything new since the last check is "Posted Today" or, across midnight,
+     * least every 45 minutes, so anything new since the last check is "Posted Today" or, across midnight,
      * "Posted Yesterday"; 2 leaves a day's margin for the site's own time zone.
      */
     static final int RECENT_DAYS = 2;
