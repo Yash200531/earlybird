@@ -17,6 +17,13 @@ class CitiesAndBase62Test {
         assertThat(Cities.normalize("London")).isEqualTo("London");
     }
 
+    /** Issue #33: one list of every spelling, which the India pattern is built from. */
+    @Test
+    void namesListEverySpellingOnceInOrder() {
+        assertThat(Cities.names()).contains("bangalore", "bengaluru", "mohali", "new delhi")
+                .doesNotHaveDuplicates().isSorted();
+    }
+
     @Test
     void findsCitiesInText() {
         assertThat(Cities.findIn("Hybrid in Navi Mumbai or Bangalore; Bengaluru preferred"))

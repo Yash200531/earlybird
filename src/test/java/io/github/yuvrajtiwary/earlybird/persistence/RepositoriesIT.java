@@ -358,9 +358,11 @@ class RepositoriesIT {
     void indiaLocationsMatchWholeWordsInPostgres() {
         Instant now = Instant.now();
         Board board = newBoard();
-        List<UUID> india = Stream.of("Bengaluru, India", "Remote - India", "Pune", "India (Remote)")
+        // Issue #33: Lucknow comes from Cities.names(), the longer pattern Postgres now runs; Thanet isn't Thane.
+        List<UUID> india = Stream.of("Bengaluru, India", "Remote - India", "Pune", "India (Remote)",
+                        "Lucknow, Uttar Pradesh")
                 .map(location -> posting(board, location, now, true).id()).toList();
-        List<UUID> elsewhere = Stream.of("Indianapolis, IN", "Indiana, United States", "Remote - US")
+        List<UUID> elsewhere = Stream.of("Indianapolis, IN", "Indiana, United States", "Remote - US", "Thanet, Kent")
                 .map(location -> posting(board, location, now, true).id()).toList();
 
         var found = postings.catchUpCandidates(CatchUp.INDIA_LOCATION, now.minus(Duration.ofDays(30)),

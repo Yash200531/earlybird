@@ -104,6 +104,11 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   is skipped, and quoted company names are unquoted
   ([#82](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/82)).
 
+### Fixed
+- Jobs in Indian cities the tagger already knew, such as Lucknow, Thane and Secunderabad (and Bombay, Madras and
+  Calcutta), now count as India for nightly catch-up, hot boards and board discovery too. Both use one list of names
+  ([#33](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/33)).
+
 ## [1.3.0] - 2026-11-30
 
 ### Added

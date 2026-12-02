@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -27,6 +28,7 @@ public final class Cities {
             Map.entry("thane", "Thane"), Map.entry("kolkata", "Kolkata"), Map.entry("calcutta", "Kolkata"),
             Map.entry("ahmedabad", "Ahmedabad"), Map.entry("jaipur", "Jaipur"), Map.entry("kochi", "Kochi"),
             Map.entry("cochin", "Kochi"), Map.entry("coimbatore", "Coimbatore"), Map.entry("chandigarh", "Chandigarh"),
+            Map.entry("mohali", "Mohali"),
             Map.entry("indore", "Indore"), Map.entry("mysuru", "Mysuru"), Map.entry("mysore", "Mysuru"),
             Map.entry("thiruvananthapuram", "Thiruvananthapuram"), Map.entry("trivandrum", "Thiruvananthapuram"),
             Map.entry("bhubaneswar", "Bhubaneswar"), Map.entry("nagpur", "Nagpur"), Map.entry("lucknow", "Lucknow"),
@@ -37,6 +39,15 @@ public final class Cities {
             .sorted((a, b) -> b.length() - a.length()).map(Pattern::quote).toList()) + ")\\b");
 
     private Cities() {}
+
+    /**
+     * Every name this class knows, old and new spellings alike ("bangalore", "bengaluru", "new delhi"), lower case
+     * and sorted. {@code CatchUp.INDIA_LOCATION} is built from these, so the two lists can't drift apart (issue #33).
+     * That also makes every alias decide what counts as India: add Indian places only, spelled with letters and spaces.
+     */
+    public static List<String> names() {
+        return List.copyOf(new TreeSet<>(ALIASES.keySet()));
+    }
 
     /** The canonical name of an Indian city, if {@code raw} is one. */
     public static Optional<String> canonical(String raw) {

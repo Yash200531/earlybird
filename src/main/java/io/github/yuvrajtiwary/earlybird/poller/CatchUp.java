@@ -1,5 +1,6 @@
 package io.github.yuvrajtiwary.earlybird.poller;
 
+import io.github.yuvrajtiwary.earlybird.common.Cities;
 import io.github.yuvrajtiwary.earlybird.persistence.Board;
 import io.github.yuvrajtiwary.earlybird.persistence.BoardRepository;
 import io.github.yuvrajtiwary.earlybird.persistence.PostingRepository;
@@ -46,11 +47,13 @@ public class CatchUp {
      * boundaries {@code \m}/{@code \M} and Java {@code \b}, so the pattern asks for a non-letter or the start/end
      * of the text instead, which both understand. The class names both cases so it doesn't depend on how each engine
      * folds case in a negated class.
+     *
+     * <p>The city names come from {@link Cities#names()}, the list the tagger and matcher use, so a city one of them
+     * knows is never missed by the other (issue #33). They are joined as they are, not with {@code Pattern.quote}:
+     * its {@code \Q...\E} means nothing to Postgres. That is safe only while every name is letters and spaces.
      */
     public static final String INDIA_LOCATION = "(^|[^a-zA-Z])"
-            + "(india|bengaluru|bangalore|hyderabad|pune|chennai|gurugram|gurgaon"
-            + "|noida|delhi|mumbai|kolkata|ahmedabad|kochi|cochin|jaipur|indore|coimbatore|trivandrum"
-            + "|thiruvananthapuram|chandigarh|mohali|vadodara|nagpur|bhubaneswar|mysore|mysuru)"
+            + "(india|" + String.join("|", Cities.names()) + ")"
             + "([^a-zA-Z]|$)";
 
     private static final java.util.regex.Pattern INDIA =

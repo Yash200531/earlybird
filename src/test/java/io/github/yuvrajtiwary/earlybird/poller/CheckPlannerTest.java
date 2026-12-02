@@ -242,7 +242,8 @@ class CheckPlannerTest {
     void indianAndRemoteLocationsMakeABoardHot() {
         Pattern hot = Pattern.compile(CheckPlanner.HOT_LOCATION, Pattern.CASE_INSENSITIVE);
 
-        assertThat(List.of("Bengaluru, India", "Gurugram", "Remote - India", "Remote", "Anywhere", "Hyderabad / Pune"))
+        assertThat(List.of("Bengaluru, India", "Gurugram", "Remote - India", "Remote", "Anywhere", "Hyderabad / Pune",
+                "Lucknow, Uttar Pradesh")) // issue #33: a city only the tagger used to know
                 .allSatisfy(l -> assertThat(hot.matcher(l).find()).as(l).isTrue());
         assertThat(List.of("San Francisco, CA", "London, UK", "Berlin", "Singapore", "Indianapolis, IN",
                 "Indiana, United States"))
