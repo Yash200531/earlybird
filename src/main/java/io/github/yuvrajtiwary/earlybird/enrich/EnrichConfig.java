@@ -55,11 +55,12 @@ class EnrichConfig {
 
         @Bean
         TaggingWorker taggingWorker(PostingRepository postings, PostingTagsRepository tags,
-                TransactionTemplate transaction, GeminiClient gemini, SkillVocabulary vocabulary, ObjectMapper mapper,
-                EventBus bus, HiringRanking hiring, AdminNotifier admin, Clock clock, MeterRegistry meters,
+                TransactionTemplate transaction, GeminiClient gemini, GeminiBudget budget, SkillVocabulary vocabulary,
+                ObjectMapper mapper, EventBus bus, HiringRanking hiring, AdminNotifier admin, Clock clock,
+                MeterRegistry meters,
                 @Value("${earlybird.tagging.background:true}") boolean background) {
             return new TaggingWorker(postings, tags, transaction, new JobTagger(gemini, vocabulary, mapper, clock),
-                    new FallbackTagger(vocabulary), bus, hiring, admin, clock, meters, background);
+                    new FallbackTagger(vocabulary), budget, bus, hiring, admin, clock, meters, background);
         }
     }
 }
