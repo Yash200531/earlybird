@@ -103,6 +103,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   falls back until the next, within Upstash's free month; and a PDF stuck parsing is abandoned after 20 seconds
   instead of holding up everyone's resumes
   ([#141](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/141)).
+- Alerts and the website now use the same experience text: a job asking for exactly 2 years shows as "2 yrs"
+  instead of "2–2 yrs" in Telegram and "2+ yrs" on `/live`, and a maximum alone shows as "up to N yrs" in both
+  ([#83](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/83)).
 - A deploy or restart during a tick no longer stops job checks for 10 minutes: the app gives back its job locks
   when it shuts down, so the next instance checks boards at its next turn
   ([#137](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/137)).

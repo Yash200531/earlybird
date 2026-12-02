@@ -1,5 +1,6 @@
 package io.github.yuvrajtiwary.earlybird.web;
 
+import io.github.yuvrajtiwary.earlybird.common.Experience;
 import io.github.yuvrajtiwary.earlybird.persistence.RoleCategory;
 import java.time.Duration;
 import java.time.Instant;
@@ -87,10 +88,7 @@ final class Format {
         StringBuilder out = new StringBuilder();
         append(out, label(seniority));
         append(out, label(workMode));
-        if (minYears != null) {
-            String years = trim(minYears) + (maxYears != null && !maxYears.equals(minYears) ? "–" + trim(maxYears) : "+");
-            append(out, years + " yrs");
-        }
+        append(out, Experience.years(minYears, maxYears));
         return out.toString();
     }
 
@@ -98,10 +96,6 @@ final class Format {
         if (part != null && !part.isEmpty()) {
             out.append(out.isEmpty() ? "" : " · ").append(part);
         }
-    }
-
-    private static String trim(double d) {
-        return d == Math.rint(d) ? String.valueOf((long) d) : String.valueOf(d);
     }
 
     /** "new_grad" → "New grad"; "unknown" and null → nothing. */
