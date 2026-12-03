@@ -15,7 +15,8 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 ## [Unreleased]
 
 ### Added
-- The Telegram `/admin` summary shows resident memory and process uptime when available (#74).
+- The Telegram `/admin` summary shows resident memory and process uptime when available
+  ([#74](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/74)).
 - 213 more MNCs and their India tech centres, from their own careers sites: UKG, Blackstone, Cloudflare, Genpact,
   UPS, GE Vernova, Hitachi, LSEG, PwC, NTT DATA, Nike, Red Hat and 201 more, about 14,890 open India jobs
   ([#149](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/149)).
