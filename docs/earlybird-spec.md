@@ -349,7 +349,7 @@ Rules:
 | Page | Content |
 |---|---|
 | `/` | One-line pitch; the 3 steps; "Open in Telegram" (`https://t.me/<bot>`) and GitHub buttons; live numbers: boards checked, postings in the last 24 h, alerts in the last 7 days, p95 delivery time |
-| `/live` | Latest 50 postings: company, title, location and work mode, seniority tag, "found N min ago", link to the original. Filter by role (`?role=backend`). Auto-refresh every 60 s |
+| `/live` | Latest 50 postings: company, title, location and work mode, seniority tag, "found N min ago", link to the original. Filter by role (`?role=backend`). Auto-refresh every 60 s *Changed on 2026-12-03 (issue #169): 50 rows reached back only about an hour (1,509 new jobs a day, 850 in India), so /live shows 100 a page, with Older and Newer links through up to 10 pages that keep the filters (`?page=2`; anything else is page 1). Only page 1 refreshes, since new jobs push older pages' rows along. Ties on first-seen time break by id, so no job repeats or drops out between pages. The JSON API stays at 50 rows.* |
 | `/stats` | Postings per day and alerts per day for 14 days (server-rendered SVG bars). Latency p50/p95 (delivery, plus published → alert where known). Alert relevance from 👍/👎. Top hiring companies this week. Top skills in fresher-friendly postings this week |
 | `/privacy` | What's stored, the Gemini processing, retention, and how `/delete` works |
 | `/status` | Database, Redis and Kafka status; last successful tick; Gemini budget left |
