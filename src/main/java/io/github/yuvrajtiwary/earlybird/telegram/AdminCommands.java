@@ -11,11 +11,13 @@ import io.github.yuvrajtiwary.earlybird.persistence.OpsStatsRepository;
 import io.github.yuvrajtiwary.earlybird.persistence.TickRepository;
 import io.github.yuvrajtiwary.earlybird.poller.TickService;
 import io.github.yuvrajtiwary.earlybird.telegram.api.TelegramApi;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -32,19 +34,21 @@ class AdminCommands {
     private final ObjectProvider<TickService> ticks;
     private final ObjectProvider<KafkaMonitor> kafka;
     private final ObjectProvider<RedisGuard> redis;
+    private final ObjectProvider<MeterRegistry> metrics;
     private final DistributedLock lock;
     private final RateLimiter rateLimiter;
     private final Clock clock;
 
     AdminCommands(TelegramApi api, OpsStatsRepository stats, ObjectProvider<GeminiBudget> budget,
             ObjectProvider<TickService> ticks, ObjectProvider<KafkaMonitor> kafka, ObjectProvider<RedisGuard> redis,
-            DistributedLock lock, RateLimiter rateLimiter, Clock clock) {
+            ObjectProvider<MeterRegistry> metrics, DistributedLock lock, RateLimiter rateLimiter, Clock clock) {
         this.api = api;
         this.stats = stats;
         this.budget = budget;
         this.ticks = ticks;
         this.kafka = kafka;
         this.redis = redis;
+        this.metrics = metrics;
         this.lock = lock;
         this.rateLimiter = rateLimiter;
         this.clock = clock;
@@ -81,7 +85,35 @@ class AdminCommands {
         RedisGuard guard = redis.getIfAvailable();
         text.append("<b>Redis:</b> ").append(guard == null ? "not configured (in-memory fallbacks)"
                 : guard.coolingDown() ? "unreachable, using fallbacks" : "OK").append("\n");
+        metrics.ifAvailable(registry -> appendProcessHealth(text, registry));
         api.sendMessage(chatId, text.toString(), null);
+    }
+
+    private static void appendProcessHealth(StringBuilder text, MeterRegistry registry) {
+        var rss = registry.find("process.memory.rss").gauge();
+        var uptime = registry.find("process.uptime").timeGauge();
+        double bytes = rss == null ? Double.NaN : rss.value();
+        double minutes = uptime == null ? Double.NaN : uptime.value(TimeUnit.MINUTES);
+        if (Double.isFinite(bytes)) {
+            text.append("<b>Memory:</b> ").append((long) (bytes / (1024 * 1024))).append(" MB resident");
+            if (Double.isFinite(minutes)) {
+                text.append(" · up ").append(formatUptime((long) minutes));
+            }
+            text.append("\n");
+        } else if (Double.isFinite(minutes)) {
+            text.append("<b>Uptime:</b> ").append(formatUptime((long) minutes)).append("\n");
+        }
+    }
+
+    private static String formatUptime(long minutes) {
+        Duration uptime = Duration.ofMinutes(minutes);
+        if (uptime.toDays() > 0) {
+            return uptime.toDays() + " d " + uptime.toHoursPart() + " h";
+        }
+        if (uptime.toHours() > 0) {
+            return uptime.toHours() + " h " + uptime.toMinutesPart() + " min";
+        }
+        return minutes + " min";
     }
 
     /** /admin_tick: run a tick now (handy in demos). At most once a minute, and never alongside another tick. */
