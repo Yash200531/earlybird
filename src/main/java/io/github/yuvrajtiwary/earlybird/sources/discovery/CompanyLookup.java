@@ -45,6 +45,9 @@ public class CompanyLookup {
 
     static final int MAX_BODY = 2_000_000;
     private static final Pattern TITLE = Pattern.compile("<title[^>]*>([^<]*)</title>", Pattern.CASE_INSENSITIVE);
+    private static final Pattern LEGAL_FORM = Pattern.compile(
+            "(?i)(?:,\\s*|\\s+)(?:private\\s+limited|pvt\\.?\\s+ltd\\.?|inc\\.?|llc|ltd\\.?|limited|gmbh)$");
+    private static final Pattern UPPERCASE_WORD = Pattern.compile("(?<!\\p{L})\\p{Lu}+(?!\\p{L})");
     private static final String APP_DATA = "window.__appData";
     /** Hosts of job platforms and big sites: a job link there says nothing about the company's own website. */
     private static final List<String> NOT_COMPANY_SITES = List.of("greenhouse.io", "lever.co", "ashbyhq.com",
@@ -126,11 +129,34 @@ public class CompanyLookup {
     }
 
     private static Optional<Company> company(String rawName, String domain, boolean listable) {
-        String name = rawName == null ? "" : rawName.replaceAll("\\s+", " ").strip();
+        String name = normalizeName(rawName);
         if (name.isEmpty() || name.length() > 100) {
             return Optional.empty();
         }
         return Optional.of(new Company(name, domain, listable));
+    }
+
+    static String normalizeName(String rawName) {
+        String name = rawName == null ? "" : rawName.replaceAll("\\s+", " ").strip();
+        Matcher legalForm = LEGAL_FORM.matcher(name);
+        if (legalForm.find()) {
+            String withoutLegalForm = name.substring(0, legalForm.start()).strip();
+            if (!withoutLegalForm.isEmpty()) {
+                name = withoutLegalForm;
+            }
+        }
+
+        if (name.codePoints().anyMatch(Character::isLetter) && name.equals(name.toUpperCase(Locale.ROOT))) {
+            name = UPPERCASE_WORD.matcher(name).replaceAll(match -> {
+                String word = match.group();
+                int firstLetterLength = Character.charCount(word.codePointAt(0));
+                return word.codePointCount(0, word.length()) <= 3
+                        ? word
+                        : word.substring(0, firstLetterLength)
+                                + word.substring(firstLetterLength).toLowerCase(Locale.ROOT);
+            });
+        }
+        return name;
     }
 
     /**

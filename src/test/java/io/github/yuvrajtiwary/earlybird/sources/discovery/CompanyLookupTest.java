@@ -106,6 +106,34 @@ class CompanyLookupTest {
         assertThat(lookup().find(Source.ASHBY, "odd", List.of())).isEmpty();
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "'INFINITE LOCUS PRIVATE LIMITED', 'Infinite Locus'",
+        "'QUINTESSENTIAL INNOVATIONS', 'Quintessential Innovations'",
+        "'Softobiz Technologies Pvt. Ltd.', 'Softobiz Technologies'",
+        "'Sift Stack, Inc.', 'Sift Stack'",
+        "'TraceLink, Inc', 'TraceLink'",
+        "'Acme Inc', 'Acme'",
+        "'Acme Inc.', 'Acme'",
+        "'Acme LLC', 'Acme'",
+        "'Acme Ltd', 'Acme'",
+        "'Acme Ltd.', 'Acme'",
+        "'Acme Limited', 'Acme'",
+        "'Acme Pvt Ltd', 'Acme'",
+        "'Acme Private Limited', 'Acme'",
+        "'Acme GmbH', 'Acme'",
+        "'AST SPACEMOBILE', 'AST Spacemobile'",
+        "'IBM', 'IBM'",
+        "'PubMatic', 'PubMatic'",
+        "'1Password', '1Password'",
+        "'Five9', 'Five9'",
+        "'LLC', 'LLC'",
+        "'Inc.', 'Inc.'",
+    })
+    void normalizesDiscoveredCompanyNames(String rawName, String expected) {
+        assertThat(CompanyLookup.normalizeName(rawName)).isEqualTo(expected);
+    }
+
     @ParameterizedTest(name = "{0}")
     @CsvSource(nullValues = "null", value = {
         "https://www.example.com/about, example.com",
