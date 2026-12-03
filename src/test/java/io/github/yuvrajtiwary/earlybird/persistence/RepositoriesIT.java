@@ -561,6 +561,34 @@ class RepositoriesIT {
         }
     }
 
+    /**
+     * Issue #172: a tick starts its checks in list order, so the never-checked boards come first: the Workday first
+     * check then gets Workday's first call of the tick, before the regular checks can draw a 429.
+     */
+    @Test
+    void neverCheckedBoardsComeFirstInATick() {
+        Board watched = newBoard();
+        boards.recordNotModified(watched.id(), Instant.parse("2000-01-01T00:00:00Z"));
+        long fresh = newWorkdayBoard("first");
+        try {
+            List<Board> due = boards.findDue(Instant.now(), 300, 300);
+            int lastNew = -1;
+            int firstWatched = due.size();
+            for (int i = 0; i < due.size(); i++) {
+                if (due.get(i).lastSuccessAt() == null) {
+                    lastNew = i;
+                } else {
+                    firstWatched = Math.min(firstWatched, i);
+                }
+            }
+
+            assertThat(due).extracting(Board::id).contains(watched.id(), fresh);
+            assertThat(lastNew).as("every never-checked board before the first watched one").isLessThan(firstWatched);
+        } finally {
+            jdbc.sql("update boards set enabled = false where id in (:ids)").param("ids", List.of(fresh)).update();
+        }
+    }
+
     /** A never-checked Workday board pointing nowhere, due at once. */
     private long newWorkdayBoard(String tenant) {
         String token = tenant + "-" + UUID.randomUUID() + ".wd1.Careers";
