@@ -29,8 +29,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.LongStream;
 import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionCallback;
@@ -88,8 +91,25 @@ class BoardCheckerTest {
 
         assertThat(result.outcome()).isEqualTo(BoardCheckResult.Outcome.DEFERRED);
         assertThat(result.failed()).isFalse();
-        verify(boards).recordDeferred(7, NOW.plusSeconds(90));
+        verify(boards).recordDeferred(7, NOW.plusSeconds(90 + 2 * 180)); // the pause, then board 7's spread
         verify(boards, never()).recordFailure(anyLong(), any(), any());
+    }
+
+    /**
+     * Issue #167: the boards a pause deferred come back over five ticks, a fifth at a time, not all in the second the
+     * pause ends.
+     */
+    @Test
+    void deferredBoardsComeBackSpreadOverFiveTicks() {
+        Instant pauseEnds = Instant.parse("2026-12-03T13:38:07Z");
+        assertThat(BoardChecker.deferredUntil(10, pauseEnds)).isEqualTo(pauseEnds);
+        assertThat(BoardChecker.deferredUntil(7, pauseEnds)).isEqualTo(pauseEnds.plusSeconds(360));
+        assertThat(BoardChecker.deferredUntil(14, pauseEnds)).isEqualTo(pauseEnds.plusSeconds(720));
+
+        Map<Instant, Long> perTime = LongStream.range(48_000, 48_100).boxed()
+                .collect(Collectors.groupingBy(id -> BoardChecker.deferredUntil(id, pauseEnds),
+                        Collectors.counting()));
+        assertThat(perTime).hasSize(5).allSatisfy((at, n) -> assertThat(n).isEqualTo(20));
     }
 
     @Test
@@ -105,7 +125,7 @@ class BoardCheckerTest {
         BoardCheckResult result = checker.check(checkedBefore);
 
         assertThat(result.outcome()).isEqualTo(BoardCheckResult.Outcome.DEFERRED);
-        verify(boards).recordDeferred(7, NOW.plusSeconds(90));
+        verify(boards).recordDeferred(7, NOW.plusSeconds(90 + 2 * 180)); // the pause, then board 7's spread
         verify(boards, never()).recordFailure(anyLong(), any(), any());
         verify(transaction, never()).execute(any()); // nothing written: the jobs stay new for the next check
     }

@@ -103,7 +103,10 @@ public class BoardRepository {
      * have (issue #28), each group longest-waiting first. A first check downloads every job with its description,
      * so when discovery adds hundreds of boards at once they spread over many ticks, and boards already watched
      * keep their places. Of the never-checked boards, at most {@value #WORKDAY_FIRST_CHECKS_PER_TICK} is a Workday
-     * board (issue #155); the others wait their turn without taking places from other sources' new boards.
+     * board (issue #155); the others wait their turn without taking places from other sources' new boards. That turn
+     * goes to the newest Workday board, and stays with it while Workday's pauses defer it (issue #167): a company added
+     * on its own, because a user's applications there never reached them, gets in at Workday's first quiet moment
+     * instead of behind a batch of hundreds.
      */
     public List<Board> findDue(Instant now, int limit, int firstChecks) {
         return jdbc.sql("""
@@ -120,7 +123,7 @@ public class BoardRepository {
                                 select id from boards
                                 where enabled and last_success_at is null and source = :workday
                                   and (next_check_at is null or next_check_at <= :soon)
-                                order by next_check_at nulls first, id
+                                order by created_at desc, id
                                 limit :workdayFirstChecks))
                          order by next_check_at nulls first, id
                          limit :firstChecks)
