@@ -171,8 +171,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   Calcutta), now count as India everywhere else too: nightly catch-up, hot boards, board discovery, the `/live`
   India filter, Workday's India filter and the choice of which new jobs get a Gemini call. They all use one list of
   names ([#33](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/33)).
-- Telegram messages longer than 4,096 visible characters are now truncated without breaking HTML tags, entities or Unicode characters; 
-  any remaining open tags are closed in the correct order ([#84](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/84)).
+- Telegram messages longer than 4,096 visible characters are now truncated without breaking HTML tags, entities or
+  Unicode characters; any remaining open tags are closed in the correct order
+  ([#84](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/84)).
 
 ## [1.3.0] - 2026-11-30
 
