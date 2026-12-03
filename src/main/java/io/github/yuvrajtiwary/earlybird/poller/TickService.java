@@ -103,7 +103,7 @@ public class TickService {
             log.warn("Marked {} tick(s) that never finished as failed: the process stopped mid-tick", orphans);
         }
         try {
-            planner.rebalance(started);
+            planner.rebalanceIfDue(started); // every third tick (issue #176)
         } catch (RuntimeException e) {
             log.error("Check planning failed; boards keep their current intervals", e);
         }
@@ -144,10 +144,9 @@ public class TickService {
             admin.notifyOncePerDay("ticks-failing", "The last " + FAILED_TICKS_ALERT
                     + " ticks all failed: no board answered. Is the network or the database down?");
         }
-        List<Board> enabled = boards.findEnabled();
-        long failing = enabled.stream().filter(b -> b.consecutiveFailures() > 0).count();
-        if (!enabled.isEmpty() && failing > FAILING_BOARDS_WARNING * enabled.size()) {
-            log.warn("{} of {} boards are failing (over 20%); /admin has details", failing, enabled.size());
+        BoardRepository.Health health = boards.health(); // counts only (issue #176)
+        if (health.enabled() > 0 && health.failing() > FAILING_BOARDS_WARNING * health.enabled()) {
+            log.warn("{} of {} boards are failing (over 20%); /admin has details", health.failing(), health.enabled());
         }
     }
 

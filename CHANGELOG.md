@@ -83,6 +83,10 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   ([#100](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/100)).
 
 ### Changed
+- EarlyBird reads about 3 GB a month less from its database, out of Supabase's free 5 GB: each check round
+  counts failing boards instead of loading them all, re-plans check intervals every 9 minutes instead of every 3,
+  and stops rewriting jobs that haven't changed
+  ([#176](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/176)).
 - Discovered company names drop trailing legal forms and all-caps names are title-cased while short acronyms are
   preserved ([#37](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/37)).
 - With over 1,150 boards, quiet ones may be checked every 45 minutes instead of 30 so the hourly check budget

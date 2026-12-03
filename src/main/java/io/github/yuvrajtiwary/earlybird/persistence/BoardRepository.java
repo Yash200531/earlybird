@@ -243,6 +243,22 @@ public class BoardRepository {
         return jdbc.sql("select * from boards where enabled order by id").query(BoardRepository::map).list();
     }
 
+    /** How many boards are on, and how many of those are failing. */
+    public record Health(int enabled, int failing) {}
+
+    /**
+     * Issue #176: the two counts in one row. Every tick used to load all ~1,160 enabled boards just to count them,
+     * about 2.7 GB a month of Supabase's 5 GB egress.
+     */
+    public Health health() {
+        return jdbc.sql("""
+                        select count(*) as enabled, count(*) filter (where consecutive_failures > 0) as failing
+                        from boards where enabled
+                        """)
+                .query((rs, row) -> new Health(rs.getInt("enabled"), rs.getInt("failing")))
+                .single();
+    }
+
     /** A full, believed response: resets the failure counters and remembers the job count and ETag. */
     public void recordSuccess(long id, Instant now, int jobCount, String etag) {
         jdbc.sql("""

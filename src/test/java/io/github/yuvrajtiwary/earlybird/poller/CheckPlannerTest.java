@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -226,6 +227,25 @@ class CheckPlannerTest {
         planner.rebalance(now);
 
         verify(repository).setIntervals(Map.of(2L, 540, 4L, 180), now);
+    }
+
+    /**
+     * Issue #176: a tick re-plans every third tick, since the heat query reads every board. A tick a few seconds
+     * early still counts.
+     */
+    @Test
+    void aTickReplansEveryNineMinutes() {
+        Instant start = Instant.parse("2026-12-03T15:00:00Z");
+        BoardRepository repository = mock(BoardRepository.class);
+        when(repository.heat(any(), any(), any())).thenReturn(List.of(new Heat(1, GREENHOUSE, 180, false)));
+        var planner = new CheckPlanner(repository, true, 3000, new SimpleMeterRegistry());
+
+        for (int tick = 0; tick < 7; tick++) {
+            planner.rebalanceIfDue(start.plusSeconds(180L * tick - (tick == 3 ? 20 : 0)));
+        }
+
+        // Ticks 0, 3 (20 s early) and 6.
+        verify(repository, times(3)).heat(any(), any(), any());
     }
 
     @Test
