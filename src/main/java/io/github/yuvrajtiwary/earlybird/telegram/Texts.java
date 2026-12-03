@@ -42,7 +42,7 @@ final class Texts {
 
     /** The line on the bot's profile page and under shared links: plain text, at most 120 characters. */
     static String botShortDescription() {
-        return "New tech jobs in India, sent within minutes of going live and matched to your skills. "
+        return "New tech, product and analyst jobs in India, sent minutes after going live and matched to your skills. "
                 + "Free, no spam.";
     }
 
