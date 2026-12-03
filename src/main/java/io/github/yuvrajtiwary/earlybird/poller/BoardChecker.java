@@ -100,12 +100,25 @@ public class BoardChecker {
     }
 
     /**
+     * Issue #167: how many ticks the boards a pause deferred are spread over after it ends. With all of them due in
+     * the same second (about 90 Workday boards on 2026-12-03), the first tick after the pause called them back to back,
+     * Workday answered 429 within a few calls, and every board was deferred to the same new instant again.
+     */
+    static final int DEFERRED_SPREAD_TICKS = 5;
+
+    /** When a deferred board is due again: the pause's end plus 0 to 4 ticks, by its id, so a fifth come back at a time. */
+    static Instant deferredUntil(long boardId, Instant pauseEnds) {
+        return pauseEnds.plusSeconds((long) CheckPlanner.TICK_S * Math.floorMod(boardId, DEFERRED_SPREAD_TICKS));
+    }
+
+    /**
      * Issue #124: the source paused its calls after a 429 (on any of its sites), so this board wasn't asked. It is
-     * due again when the pause ends, with no failure counted: one 429 used to put every board that came due during
-     * the pause into backoff, though none of them had done anything wrong.
+     * due again after the pause ends (spread, see {@link #deferredUntil}), with no failure counted: one 429 used to put
+     * every board that came due during the pause into backoff, though none of them had done anything wrong.
      */
     private BoardCheckResult deferred(Board board, Instant now, SourceException e) {
-        boards.recordDeferred(board.id(), now.plus(e.retryAfter() == null ? Duration.ZERO : e.retryAfter()));
+        Instant pauseEnds = now.plus(e.retryAfter() == null ? Duration.ZERO : e.retryAfter());
+        boards.recordDeferred(board.id(), deferredUntil(board.id(), pauseEnds));
         return BoardCheckResult.deferred(board, e.getMessage());
     }
 
