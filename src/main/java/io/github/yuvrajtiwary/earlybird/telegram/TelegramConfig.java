@@ -21,6 +21,7 @@ import io.github.yuvrajtiwary.earlybird.poller.TickService;
 import io.github.yuvrajtiwary.earlybird.profiles.ProfileService;
 import io.github.yuvrajtiwary.earlybird.profiles.ResumeAnalyzer;
 import io.github.yuvrajtiwary.earlybird.telegram.api.TelegramApi;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.github.yuvrajtiwary.earlybird.telegram.api.TelegramException;
 import java.time.Clock;
 import org.slf4j.Logger;
@@ -81,8 +82,8 @@ class TelegramConfig {
         @Bean
         AdminCommands adminCommands(TelegramApi api, OpsStatsRepository stats, ObjectProvider<GeminiBudget> budget,
                 ObjectProvider<TickService> ticks, ObjectProvider<KafkaMonitor> kafka, ObjectProvider<RedisGuard> redis,
-                DistributedLock lock, RateLimiter rateLimiter, Clock clock) {
-            return new AdminCommands(api, stats, budget, ticks, kafka, redis, lock, rateLimiter, clock);
+                ObjectProvider<MeterRegistry> metrics, DistributedLock lock, RateLimiter rateLimiter, Clock clock) {
+            return new AdminCommands(api, stats, budget, ticks, kafka, redis, metrics, lock, rateLimiter, clock);
         }
 
         @Bean
