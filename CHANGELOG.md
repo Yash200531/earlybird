@@ -75,6 +75,8 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   ([#100](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/100)).
 
 ### Changed
+- Discovered company names drop trailing legal forms and all-caps names are title-cased while short acronyms are
+  preserved ([#37](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/37)).
 - With over 1,150 boards, quiet ones may be checked every 45 minutes instead of 30 so the hourly check budget
   holds, and a tick stops starting new board checks after 150 seconds, leaving the rest for the next tick
   ([#149](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/149)).
