@@ -2,11 +2,14 @@ package io.github.yuvrajtiwary.earlybird.web;
 
 import io.github.yuvrajtiwary.earlybird.persistence.PublicStatsRepository.LiveQuery;
 import io.github.yuvrajtiwary.earlybird.poller.CatchUp;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.StringJoiner;
 
 /**
  * The filters on /live (issue #94), read from its query string: {@code ?role=backend&where=india&level=fresher&q=java}.
@@ -42,6 +45,14 @@ public record LiveFilter(String role, String where, String level, String q) {
                 LEVELS.containsKey(lvl) ? lvl : null, text.isEmpty() ? null : text);
     }
 
+    /** /live's {@code page} parameter (issue #169): a whole number, or page 1 for anything else. */
+    static int page(String raw) {
+        if (raw == null || !raw.strip().matches("\\d{1,3}")) {
+            return 1;
+        }
+        return Integer.parseInt(raw.strip());
+    }
+
     private static Map<String, String> ordered(String... keysAndLabels) {
         Map<String, String> map = new LinkedHashMap<>();
         for (int i = 0; i < keysAndLabels.length; i += 2) {
@@ -52,6 +63,25 @@ public record LiveFilter(String role, String where, String level, String q) {
 
     public boolean active() {
         return role != null || where != null || level != null || q != null;
+    }
+
+    /** /live's address with these filters on {@code page} (issue #169); page 1 needs no parameter. */
+    public String href(int page) {
+        StringJoiner query = new StringJoiner("&");
+        add(query, "role", role);
+        add(query, "where", where);
+        add(query, "level", level);
+        add(query, "q", q);
+        if (page > 1) {
+            query.add("page=" + page);
+        }
+        return query.length() == 0 ? "/live" : "/live?" + query;
+    }
+
+    private static void add(StringJoiner query, String name, String value) {
+        if (value != null) {
+            query.add(name + "=" + URLEncoder.encode(value, StandardCharsets.UTF_8));
+        }
     }
 
     LiveQuery query() {

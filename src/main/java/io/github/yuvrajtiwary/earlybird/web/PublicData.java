@@ -49,8 +49,20 @@ public class PublicData {
             super("EarlyBird is very busy right now. Please try again in a moment.");
         }
     }
+    /** Rows of the JSON API's postings (docs/api.md). */
     static final int LIVE_LIMIT = 50;
+    /** Issue #169: /live shows this many jobs a page, through at most {@link #LIVE_PAGES} pages. */
+    static final int LIVE_PAGE_SIZE = 100;
+    static final int LIVE_PAGES = 10;
     static final int HOME_LATEST = 5;
+
+    /**
+     * One page of /live.
+     *
+     * @param page  1 for the newest jobs
+     * @param older whether an older page has jobs
+     */
+    public record LivePage(List<LiveRow> rows, int page, boolean older) {}
     static final int DAYS = 14;
 
     /** @param openTechJobs open postings in a tech role (issue #98), the home page's "right now" number */
@@ -146,7 +158,22 @@ public class PublicData {
         return live(LiveQuery.role(role));
     }
 
-    /** The newest postings matching /live's filters (issue #94). */
+    /**
+     * A page of the postings matching /live's filters (issues #94, #169), newest first. A page outside 1 to
+     * {@value #LIVE_PAGES} is the nearest one. One row more than a page is read, to tell whether an older page exists.
+     */
+    public LivePage livePage(LiveQuery query, int page) {
+        int p = Math.clamp(page, 1, LIVE_PAGES);
+        return cached("live:" + p + ":" + query, () -> {
+            Instant now = clock.instant();
+            List<PublicStatsRepository.LivePosting> found =
+                    stats.latest(query, LIVE_PAGE_SIZE + 1, (p - 1) * LIVE_PAGE_SIZE);
+            return new LivePage(found.stream().limit(LIVE_PAGE_SIZE).map(r -> row(r, now)).toList(), p,
+                    found.size() > LIVE_PAGE_SIZE && p < LIVE_PAGES);
+        });
+    }
+
+    /** The newest postings matching a query, for the JSON API: at most {@value #LIVE_LIMIT}. */
     public List<LiveRow> live(LiveQuery query) {
         return cached("live:" + query, () -> {
             Instant now = clock.instant();

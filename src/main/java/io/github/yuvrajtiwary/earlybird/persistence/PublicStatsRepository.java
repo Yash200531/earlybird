@@ -177,6 +177,11 @@ public class PublicStatsRepository {
      * and stops at {@code limit}, so a common filter reads a few hundred rows and a rare one at most the open ones.
      */
     public List<LivePosting> latest(LiveQuery query, int limit) {
+        return latest(query, limit, 0);
+    }
+
+    /** Like {@link #latest(LiveQuery, int)}, skipping the {@code offset} newest: /live's older pages (issue #169). */
+    public List<LivePosting> latest(LiveQuery query, int limit, int offset) {
         String like = query.text() == null ? null
                 : "%" + query.text().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
         return jdbc.sql("""
@@ -195,8 +200,8 @@ public class PublicStatsRepository {
                           and (cast(:seniorities as text[]) is null or t.seniority = any(cast(:seniorities as text[])))
                           and (cast(:like as text) is null
                                or p.title ilike cast(:like as text) or p.company ilike cast(:like as text))
-                        order by p.first_seen_at desc
-                        limit :limit
+                        order by p.first_seen_at desc, p.id
+                        limit :limit offset :offset
                         """)
                 .param("roles", query.roles() == null ? null : query.roles().toArray(String[]::new))
                 .param("location", query.locationPattern())
@@ -206,6 +211,7 @@ public class PublicStatsRepository {
                 .param("seniorities", query.seniorities() == null ? null : query.seniorities().toArray(String[]::new))
                 .param("like", like)
                 .param("limit", limit)
+                .param("offset", offset)
                 .query((rs, row) -> new LivePosting(rs.getObject("id", UUID.class), rs.getString("company"),
                         rs.getString("title"), rs.getString("location_raw"), rs.getString("url"),
                         Sql.instant(rs, "first_seen_at"), rs.getString("role_category"), rs.getString("seniority"),

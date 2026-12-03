@@ -15,6 +15,8 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 ## [Unreleased]
 
 ### Added
+- `/live` shows 100 jobs a page, with links to older pages (about a day of India jobs), instead of only the 50 newest
+  ([#169](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/169)).
 - agilon health's careers site, whose two India jobs are Associate Software Engineer roles in Gurgaon and Bangalore
   ([#165](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/165)).
 - The Telegram `/admin` summary shows resident memory and process uptime when available

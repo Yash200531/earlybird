@@ -76,6 +76,7 @@ class WebControllerTest {
         var engine = engine();
         var context = new Context();
         context.setVariable("rows", java.util.List.of());
+        context.setVariable("page", new PublicData.LivePage(java.util.List.of(), 1, false));
         context.setVariable("filter", LiveFilter.of("backend", "india", "fresher", "kotlin"));
         context.setVariable("roles", Format.ROLES);
         context.setVariable("places", LiveFilter.PLACES);
@@ -144,6 +145,7 @@ class WebControllerTest {
                         now, "Backend", "/logos/mini/stripe.com.png", null),
                 new PublicData.LiveRow("WPP Media", "Data Engineer", "Pune", "", "data_engineering", "5 min ago",
                         "https://x/2", now, "Data engineering", null, null)));
+        context.setVariable("page", new PublicData.LivePage(java.util.List.of(), 1, false));
         context.setVariable("filter", LiveFilter.of(null, null, null, null));
         context.setVariable("roles", Format.ROLES);
         context.setVariable("places", LiveFilter.PLACES);

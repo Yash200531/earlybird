@@ -173,7 +173,7 @@ Read-only and no login, in the bot's navy and alpenglow look. The only JavaScrip
 | Page | Shows |
 |---|---|
 | `/` | the pitch with Get alerts on Telegram, Browse live jobs and Explore Fledgling, an example alert, live numbers (new postings in 24 h, open tech roles, p95 delivery time), the 5 newest tech jobs, a feature grid, 4 steps, and Fledgling for practicing the interview |
-| `/live` | the newest 50 open postings with each company's logo (or its role's icon), filtered by role, place (India, remote), level (fresher-friendly, internships, junior, mid-level, senior, staff and above) and a search: `?role=backend&where=india&level=fresher&q=java`. Every job has a **Practice** link to a Fledgling mock interview for it. It refreshes every minute |
+| `/live` | the newest open postings, 100 a page with older pages behind (issue #169), with each company's logo (or its role's icon), filtered by role, place (India, remote), level (fresher-friendly, internships, junior, mid-level, senior, staff and above) and a search: `?role=backend&where=india&level=fresher&q=java`. Every job has a **Practice** link to a Fledgling mock interview for it. The first page refreshes every minute |
 | `/stats` | 14 days of postings and alerts (SVG bars), p50/p95 latency, alert relevance, top hiring companies, top skills in fresher-friendly jobs |
 | `/status` | database, Redis and Kafka status, the last successful check, Gemini budget left |
 | `/privacy` | what's stored, Gemini processing, retention, `/delete` |

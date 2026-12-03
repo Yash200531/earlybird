@@ -58,9 +58,12 @@ class WebController {
 
     @GetMapping("/live")
     String live(@RequestParam(required = false) String role, @RequestParam(required = false) String where,
-            @RequestParam(required = false) String level, @RequestParam(required = false) String q, Model model) {
+            @RequestParam(required = false) String level, @RequestParam(required = false) String q,
+            @RequestParam(required = false) String page, Model model) {
         LiveFilter filter = LiveFilter.of(role, where, level, q);
-        model.addAttribute("rows", data.live(filter.query()));
+        PublicData.LivePage jobs = data.livePage(filter.query(), LiveFilter.page(page));
+        model.addAttribute("rows", jobs.rows());
+        model.addAttribute("page", jobs);
         model.addAttribute("filter", filter);
         model.addAttribute("roles", Format.ROLES);
         model.addAttribute("places", LiveFilter.PLACES);
