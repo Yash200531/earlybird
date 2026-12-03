@@ -15,6 +15,8 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 ## [Unreleased]
 
 ### Added
+- agilon health's careers site, whose two India jobs are Associate Software Engineer roles in Gurgaon and Bangalore
+  ([#165](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/165)).
 - The Telegram `/admin` summary shows resident memory and process uptime when available
   ([#74](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/74)).
 - 213 more MNCs and their India tech centres, from their own careers sites: UKG, Blackstone, Cloudflare, Genpact,
@@ -113,6 +115,8 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   [#106](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/106)).
 
 ### Fixed
+- Jobs whose place is written like "India_Gurgaon", as some Workday sites do, now get their city, so they reach
+  users who chose that city ([#165](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/165)).
 - Workday's daily full lists no longer all come due at midnight IST, a burst that Workday, which rate-limits
   EarlyBird's server, answered with 429s: each board's comes at its own time of day. A tick takes on at most one
   new Workday board, so the 198 added in #149 phase in without crowding out the boards already watched

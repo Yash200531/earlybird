@@ -488,6 +488,7 @@ lever,wmg,wmg.com,Warner Music Group
 # Issue #110: MNCs and their India tech centres on Workday, found in the Common Crawl index and among well-known
 # names; each listed India jobs on 2026-12-02, with at least 3 software or data roles among its 20 newest.
 workday,adobe.wd5.external_experienced,adobe.com,Adobe
+workday,agilonhealth.wd1.External,agilonhealth.com,agilon health
 workday,ag.wd3.Airbus,airbus.com,Airbus
 workday,abglobal.wd1.alliancebernsteincareers,alliancebernstein.com,AllianceBernstein
 workday,altera.wd1.Altera,altera.com,Altera

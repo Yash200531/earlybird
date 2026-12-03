@@ -85,6 +85,16 @@ class FallbackTaggerTest {
         assertThat(t.tagger()).isEqualTo(Tagger.FALLBACK);
     }
 
+    /** Issue #165: agilon health's Workday site writes its India places like this. */
+    @Test
+    void readsAWorkdayPlaceJoinedByAnUnderscore() {
+        PostingTags t = tag("Associate Software Engineer", "India_Bangalore",
+                "Build services in Java. 0-2 years of experience.");
+
+        assertThat(t.cities()).containsExactly("Bengaluru");
+        assertThat(t.countries()).containsExactly("IN");
+    }
+
     @ParameterizedTest(name = "{0} -> {1}..{2}")
     @CsvSource(delimiter = '|', nullValues = "-", value = {
         // Real Toast posting: was read as "5 years" (the 5 of 1.5), which hid it from freshers.
