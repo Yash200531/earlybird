@@ -15,6 +15,10 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 ## [Unreleased]
 
 ### Added
+- Product and program managers, data and business analysts, and engineering managers are job families you can
+  pick, so their jobs reach you: Associate Product Manager, Product Analyst, Business Analyst, Program Manager,
+  Engineering Manager and the like. About 580 open jobs of these kinds were already in the feed, unseen
+  ([#174](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/174)).
 - `/live` shows 100 jobs a page, with links to older pages (about a day of India jobs), instead of only the 50 newest
   ([#169](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/169)).
 - agilon health's careers site, whose two India jobs are Associate Software Engineer roles in Gurgaon and Bangalore

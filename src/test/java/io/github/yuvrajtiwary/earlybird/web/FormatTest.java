@@ -50,7 +50,8 @@ class FormatTest {
         assertThat(Format.role("data_science_ml")).hasValue("data_science_ml");
         assertThat(Format.role("other")).isEmpty();
         assertThat(Format.role("'; drop table postings; --")).isEmpty();
-        assertThat(Format.ROLES).hasSize(10).containsKeys("backend", "embedded");
+        assertThat(Format.ROLES).hasSize(13).containsKeys("backend", "embedded", "product_management", "data_analysis",
+                "engineering_management");
     }
 
     /** 14 bars, one per day, scaled to the busiest day; empty days get no bar but keep their slot. */

@@ -219,7 +219,7 @@ One `JobSource` implementation per source.
 - Input per posting: id, title, company, location_raw, and the description with HTML stripped, cut to 2,500 characters.
 - JSON output with a response schema, temperature 0. Output per posting:
   - `id`
-  - `role_category`: `backend` | `frontend` | `fullstack` | `mobile` | `data_engineering` | `data_science_ml` | `devops_sre_cloud` | `qa_test` | `security` | `embedded` | `other`
+  - `role_category`: `backend` | `frontend` | `fullstack` | `mobile` | `data_engineering` | `data_science_ml` | `devops_sre_cloud` | `qa_test` | `security` | `embedded` | `product_management` | `data_analysis` | `engineering_management` | `other` *Changed on 2026-12-03 (issue #174): managers and analysts are among EarlyBird's main audiences, but a Product Analyst, Business Analyst, Associate Product Manager, Program Manager or Engineering Manager posting was `other`, so it never alerted anyone (580 such open postings in production). The owner chose three families: product and program management (product, program and project managers, product owners, from APM up), data and business analysis (data, business, product and BI analysts) and engineering management. Finance, risk and investment analysts stay `other`. Migration V14 re-tags open `other` postings whose titles name them. Seniority: a product, program or project manager title, or an assistant or deputy manager grade, is no level by itself ("Associate Product Manager" is junior). Before, any "manager" read as staff+, which hid APM roles from freshers and from Gemini triage. Engineering managers stay staff+.*
   - `seniority`: `intern` | `new_grad` | `junior` | `mid` | `senior` | `staff_plus` | `unknown`
   - `min_years`, `max_years` (number or null)
   - `fresher_friendly` (boolean)
@@ -336,7 +336,7 @@ Rules:
 - **Commands:** `/start`, `/jobs`, `/upload`, `/prefs`, `/skills`, `/pause`, `/unpause`, `/stats`, `/delete`, `/help`, `/cancel`. `/jobs` (added in issue #14) lists the user's top 5 open matches from the last 30 days, best first, with direct links. It is a view only and creates no alerts. *Changed on 2026-12-01 (issue #102): each match's score line ends with a Mock interview ↗ link, from the same `PREP_LINK_TEMPLATE` as the alert button (shared `PrepLink`), with the job's title and company; a blank template leaves it out.*
 - **Onboarding** is a state machine stored in `bot_sessions` (state plus JSON data). Inline keyboards use ✓ toggles for multi-select and a **Done** button to continue.
 - **Choices:**
-  - Roles: Backend, Frontend, Full-stack, Mobile, Data engineering, Data science/ML, DevOps/SRE/Cloud, QA/Test, Security, Embedded.
+  - Roles: Backend, Frontend, Full-stack, Mobile, Data engineering, Data science/ML, DevOps/SRE/Cloud, QA/Test, Security, Embedded, Product / program, Data / business analyst, Engineering manager (the last three since issue #174).
   - Locations: Bengaluru, Hyderabad, Pune, Chennai, Delhi NCR, Mumbai, Kolkata, Ahmedabad, Remote (India), Remote (worldwide).
   - Experience: Student/fresher (0), under 1 year (0.5), 1–2 years (1.5), 2–3 years (2.5).
 - **Admin commands** (only from `ADMIN_TELEGRAM_CHAT_ID`):

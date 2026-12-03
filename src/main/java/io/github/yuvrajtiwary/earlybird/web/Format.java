@@ -31,6 +31,9 @@ final class Format {
         m.put("qa_test", "QA / Test");
         m.put("security", "Security");
         m.put("embedded", "Embedded");
+        m.put("product_management", "Product & program management"); // issue #174
+        m.put("data_analysis", "Data & business analysis");
+        m.put("engineering_management", "Engineering management");
         return java.util.Collections.unmodifiableMap(m);
     }
 

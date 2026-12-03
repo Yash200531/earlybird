@@ -25,14 +25,30 @@ import java.util.regex.Pattern;
  */
 public class FallbackTagger {
 
+    /**
+     * Product, program and project manager titles (issue #174). They name a job family, not a level: "manager" here
+     * isn't a people manager, so it says nothing about seniority.
+     */
+    private static final String PM_TITLES = "product manager|product owner|program manager|programme manager"
+            + "|project manager|product management|program management";
+
     /** First matching rule wins, so specific roles come before generic "software engineer". */
     private static final Map<RoleCategory, Pattern> ROLE_RULES = new LinkedHashMap<>();
 
     static {
+        // Issue #174: managers first, so "Engineering Manager, Android" and "Product Manager, Mobile" aren't mobile.
+        ROLE_RULES.put(RoleCategory.ENGINEERING_MANAGEMENT, words("engineering manager|software development manager"
+                + "|manager,? (?:software )?engineering|head of engineering|director,? (?:of )?engineering"
+                + "|engineering director|vp,? (?:of )?engineering|engineering lead"));
+        ROLE_RULES.put(RoleCategory.PRODUCT_MANAGEMENT, words(PM_TITLES));
         ROLE_RULES.put(RoleCategory.SECURITY, words("security|appsec|penetration|pentest|infosec|soc analyst"));
         ROLE_RULES.put(RoleCategory.DEVOPS_SRE_CLOUD, words("devops|sre|site reliability|platform engineer|cloud engineer|infrastructure|devsecops"));
         ROLE_RULES.put(RoleCategory.DATA_SCIENCE_ML, words("machine learning|ml engineer|data scientist|ai engineer|research scientist|nlp|computer vision|deep learning|applied scientist"));
         ROLE_RULES.put(RoleCategory.DATA_ENGINEERING, words("data engineer|analytics engineer|etl|big data|data platform"));
+        // After data engineering, so a "Data Analytics Engineer" stays an engineer; after security, for SOC analysts.
+        ROLE_RULES.put(RoleCategory.DATA_ANALYSIS, words("data analyst|business analyst|product analyst|bi analyst"
+                + "|business intelligence|analytics analyst|reporting analyst|insights analyst|data analytics"
+                + "|business analytics|business analysis|mis analyst"));
         ROLE_RULES.put(RoleCategory.MOBILE, words("android|ios|mobile|flutter|react native"));
         ROLE_RULES.put(RoleCategory.QA_TEST, words("qa|quality assurance|test engineer|sdet|tester|automation test"));
         ROLE_RULES.put(RoleCategory.EMBEDDED, words("embedded|firmware|fpga|asic|hardware engineer"));
@@ -45,6 +61,13 @@ public class FallbackTagger {
     private static final Pattern NEW_GRAD = words("new grad|graduate|fresher|freshers|campus|entry level|entry-level|university");
     private static final Pattern JUNIOR = words("junior|jr|associate|sde[- ]?i|sde[- ]?1|engineer[- ]i|engineer[- ]1|developer[- ]i|level 1");
     private static final Pattern STAFF_PLUS = words("staff|principal|architect|director|head of|vp|vice president|manager");
+    /**
+     * Issue #174: "manager" that isn't a level: product, program and project managers, and the assistant and deputy
+     * manager grades Indian employers give analysts with a few years' experience. Replaced before the seniority rules
+     * read a title.
+     */
+    private static final Pattern MANAGER_NOT_A_LEVEL = words("product manager|product owner|program manager"
+            + "|programme manager|project manager|assistant manager|asst\\.? manager|deputy manager");
     private static final Pattern SENIOR = words("senior|sr|lead");
     /** A number of years, possibly decimal ("1.5"); never starts inside another number ("1.5" is not "5"). */
     private static final String YEAR_NUMBER = "(?<![\\d.])(\\d{1,2}(?:\\.\\d)?)";
@@ -123,7 +146,9 @@ public class FallbackTagger {
         return RoleCategory.OTHER;
     }
 
-    static Seniority seniority(String title) {
+    static Seniority seniority(String rawTitle) {
+        // Issue #174: "Associate Product Manager" is junior and "Product Manager" unknown, not staff+ for "manager".
+        String title = MANAGER_NOT_A_LEVEL.matcher(rawTitle).replaceAll("role");
         if (INTERN.matcher(title).find()) {
             return Seniority.INTERN;
         }
