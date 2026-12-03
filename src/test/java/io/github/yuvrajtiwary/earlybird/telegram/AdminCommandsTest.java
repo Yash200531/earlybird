@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -19,18 +20,24 @@ import io.github.yuvrajtiwary.earlybird.persistence.OpsStatsRepository;
 import io.github.yuvrajtiwary.earlybird.persistence.TickRepository;
 import io.github.yuvrajtiwary.earlybird.poller.TickService;
 import io.github.yuvrajtiwary.earlybird.telegram.api.TelegramApi;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.TimeGauge;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 
-/** Issue #71: unit coverage for /admin and /admin_tick without Spring. */
+/** Coverage for /admin and /admin_tick (issue #71) plus process metrics lines (issue #74). */
 class AdminCommandsTest {
 
     private static final Instant NOW = Instant.parse("2026-11-24T08:30:00Z");
@@ -40,6 +47,9 @@ class AdminCommandsTest {
     private final OpsStatsRepository stats = mock(OpsStatsRepository.class);
     private final DistributedLock lock = mock(DistributedLock.class);
     private final RateLimiter rateLimiter = mock(RateLimiter.class);
+
+    private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
+    private double uptimeMinutes;
 
     @BeforeEach
     void commonStats() {
@@ -103,6 +113,7 @@ class AdminCommandsTest {
         assertThat(textSent()).contains("<b>Gemini calls left today:</b> 12 of 100")
                 .contains("<b>Redis:</b> unreachable, using fallbacks");
 
+        clearInvocations(api);
         when(redis.coolingDown()).thenReturn(false);
         AdminCommands ok = commands(gemini, null, null, redis);
         ok.status(7);
@@ -143,9 +154,42 @@ class AdminCommandsTest {
         assertThat(textSent()).isEqualTo("A tick is already running.");
     }
 
+    @Test
+    void showsResidentMegabytesAndHoursAfterRedis() {
+        Gauge.builder("process.memory.rss", () -> 242.0 * 1024 * 1024).register(registry);
+        uptime(192);
+        assertThat(statusWithMetrics()).endsWith("<b>Redis:</b> not configured (in-memory fallbacks)\n"
+                + "<b>Memory:</b> 242 MB resident · up 3 h 12 min\n");
+    }
+
+    @Test
+    void showsOnlyUptimeWhenResidentMemoryIsUnknown() {
+        Gauge.builder("process.memory.rss", () -> Double.NaN).register(registry);
+        uptime(26 * 60);
+        assertThat(statusWithMetrics()).endsWith("<b>Uptime:</b> 1 d 2 h\n").doesNotContain("Memory:");
+    }
+
+    @Test
+    void showsMinutesForAShortUptime() {
+        uptime(7);
+        assertThat(statusWithMetrics()).endsWith("<b>Uptime:</b> 7 min\n");
+    }
+
+    @Test
+    void showsOnlyMemoryWhenUptimeIsUnknown() {
+        Gauge.builder("process.memory.rss", () -> 1024 * 1024).register(registry);
+        uptime(Double.NaN);
+        assertThat(statusWithMetrics()).endsWith("<b>Memory:</b> 1 MB resident\n");
+    }
+
+    @Test
+    void omitsProcessLineWhenBothGaugesAreMissing() {
+        assertThat(statusWithMetrics()).endsWith("<b>Redis:</b> not configured (in-memory fallbacks)\n");
+    }
+
     private String textForKafka(KafkaMonitor kafka) {
-        AdminCommands commands = commands(null, null, kafka, null);
-        commands.status(42);
+        clearInvocations(api);
+        commands(null, null, kafka, null).status(42);
         return textSent();
     }
 
@@ -157,7 +201,27 @@ class AdminCommandsTest {
 
     private AdminCommands commands(GeminiBudget gemini, TickService ticks, KafkaMonitor kafka, RedisGuard redis) {
         return new AdminCommands(api, stats, provider(gemini), provider(ticks), provider(kafka), provider(redis),
-                lock, rateLimiter, CLOCK);
+                provider(null), lock, rateLimiter, CLOCK);
+    }
+
+    private void uptime(double minutes) {
+        uptimeMinutes = minutes;
+        TimeGauge.builder("process.uptime", this, TimeUnit.MINUTES, test -> test.uptimeMinutes)
+                .register(registry);
+    }
+
+    private String statusWithMetrics() {
+        var beans = new DefaultListableBeanFactory();
+        beans.registerSingleton("metrics", registry);
+        TelegramApi metricsApi = mock();
+        OpsStatsRepository metricsStats = mock();
+        when(metricsStats.boardHealth()).thenReturn(new OpsStatsRepository.BoardHealth(1, 0));
+        var commands = new AdminCommands(metricsApi, metricsStats, mock(), mock(), mock(), mock(),
+                beans.getBeanProvider(MeterRegistry.class), mock(), mock(), Clock.systemUTC());
+        commands.status(42L);
+        var message = ArgumentCaptor.forClass(String.class);
+        verify(metricsApi).sendMessage(eq(42L), message.capture(), isNull());
+        return message.getValue();
     }
 
     @SuppressWarnings("unchecked")

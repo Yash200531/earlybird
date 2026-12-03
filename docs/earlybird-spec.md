@@ -340,7 +340,7 @@ Rules:
   - Locations: Bengaluru, Hyderabad, Pune, Chennai, Delhi NCR, Mumbai, Kolkata, Ahmedabad, Remote (India), Remote (worldwide).
   - Experience: Student/fresher (0), under 1 year (0.5), 1–2 years (1.5), 2–3 years (2.5).
 - **Admin commands** (only from `ADMIN_TELEGRAM_CHAT_ID`):
-  - `/admin`: last tick, boards OK vs failing, postings today, alerts today, DLQ count, Gemini calls left, Kafka and Redis status.
+  - `/admin`: last tick, boards OK vs failing, postings today, alerts today, DLQ count, Gemini calls left, Kafka and Redis status, and resident memory and process uptime when available.
   - `/admin_tick`: trigger a check, at most once a minute. Useful in live demos.
 - **Admin notifications:** 3 failed ticks in a row, any DLQ message, Gemini budget used up, Kafka unreachable for more than 5 minutes, more than 20% of boards failing. *Changed on 2026-12-02 (issue #114): board failures, one board switched off or more than 20% failing, are logged instead. A company's board going quiet is routine, and the Telegram notice read like EarlyBird failing; `/admin` lists failing boards on request.*
 

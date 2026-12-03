@@ -74,7 +74,7 @@ public class TelegramApi {
     public Message sendMessage(long chatId, String html, InlineKeyboardMarkup keyboard, String previewImageUrl) {
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("chat_id", chatId);
-        params.put("text", truncate(html));
+        params.put("text", HtmlTruncator.truncate(html, MAX_MESSAGE_LENGTH));
         params.put("parse_mode", "HTML");
         params.put("link_preview_options", previewOptions(previewImageUrl));
         if (keyboard != null) {
@@ -102,7 +102,7 @@ public class TelegramApi {
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("chat_id", chatId);
         params.put("message_id", messageId);
-        params.put("text", truncate(html));
+        params.put("text", HtmlTruncator.truncate(html, MAX_MESSAGE_LENGTH));
         params.put("parse_mode", "HTML");
         params.put("link_preview_options", previewOptions(previewImageUrl));
         if (keyboard != null) {
@@ -285,10 +285,6 @@ public class TelegramApi {
                 throw e;
             }
         }
-    }
-
-    private static String truncate(String html) {
-        return html.length() <= MAX_MESSAGE_LENGTH ? html : html.substring(0, MAX_MESSAGE_LENGTH - 1) + "…";
     }
 
     private static void sleep(Duration duration) {
