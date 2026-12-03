@@ -177,7 +177,7 @@ Read-only and no login, in the bot's navy and alpenglow look. The only JavaScrip
 | `/stats` | 14 days of postings and alerts (SVG bars), p50/p95 latency, alert relevance, top hiring companies, top skills in fresher-friendly jobs |
 | `/status` | database, Redis and Kafka status, the last successful check, Gemini budget left |
 | `/privacy` | what's stored, Gemini processing, retention, `/delete` |
-| `/api/public/stats`, `/api/public/postings` | the same data as JSON, GET only, CORS open |
+| `/api/public/stats`, `/api/public/postings` | the same data as JSON, GET only, CORS open ([docs/api.md](docs/api.md)) |
 
 - **Latency** (spec 3.13): *delivery* is alert sent − job first seen. *Published → alert* uses Greenhouse's and Ashby's publish times; Lever doesn't give a trustworthy one. Both count only instant alerts sent within an hour of the job being found, so "recent matches" for older jobs don't look like slow delivery.
 - **Light by design:** data is cached for 60 s, responses are gzipped, there are no fonts or trackers, and pages are 1–22 KB.
