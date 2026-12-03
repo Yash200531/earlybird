@@ -240,6 +240,34 @@ class WebIT {
         assertThat(get("/live?level=senior&q=" + tag).body()).doesNotContain("Engineer " + tag);
     }
 
+    /**
+     * Issue #169: /live shows 100 jobs a page, with links to older and newer pages that keep the filters, and only the
+     * first page refreshes itself.
+     */
+    @Test
+    void theLiveFeedPagesThroughOlderJobs() throws Exception {
+        Board board = newBoard();
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        Instant now = Instant.now();
+        for (int i = 0; i < 105; i++) {
+            posting(board, "Pages " + tag, String.format("Job %03d %s", i, tag), now.minusSeconds(i), null);
+        }
+        data.clear();
+
+        String first = get("/live?q=" + tag).body();
+        assertThat(first).contains("Job 000 " + tag, "Job 099 " + tag, "Older jobs", "/live?q=" + tag + "&amp;page=2",
+                "data-refresh=\"true\"").doesNotContain("Job 100 " + tag, "Newer jobs");
+
+        String second = get("/live?q=" + tag + "&page=2").body();
+        assertThat(second).contains("Job 100 " + tag, "Job 104 " + tag, "Newer jobs", "Page 2", "data-refresh=\"false\"")
+                .doesNotContain("Job 099 " + tag, "Older jobs");
+        assertThat(Jsoup.parse(second).select(".pager a").attr("href")).isEqualTo("/live?q=" + tag);
+
+        // Anything but a page number is page 1; past the last page is the last page.
+        assertThat(get("/live?q=" + tag + "&page=abc").body()).contains("Job 000 " + tag);
+        assertThat(get("/live?q=" + tag + "&page=99").body()).contains("Page 10").doesNotContain("Job 000 " + tag);
+    }
+
     private void tag(UUID posting, String role) {
         jdbc.sql("""
                         insert into posting_tags (posting_id, role_category, seniority, fresher_friendly,

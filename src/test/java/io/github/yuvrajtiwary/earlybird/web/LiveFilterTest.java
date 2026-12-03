@@ -54,4 +54,19 @@ class LiveFilterTest {
         assertThat(LiveFilter.LEVELS.keySet()).allSatisfy(level -> assertThat(
                 LiveFilter.SENIORITY.containsKey(level) || level.equals("fresher") || level.equals("internship")).isTrue());
     }
+
+    /** Issue #169: the page parameter, and the pager's links, which keep only the filters that are set. */
+    @Test
+    void pagesAndTheirLinks() {
+        assertThat(LiveFilter.page("3")).isEqualTo(3);
+        assertThat(LiveFilter.page(" 2 ")).isEqualTo(2);
+        for (String bad : new String[] {null, "", "abc", "-1", "2.5", "9999", "1e3"}) {
+            assertThat(LiveFilter.page(bad)).as(String.valueOf(bad)).isEqualTo(1);
+        }
+
+        assertThat(LiveFilter.NONE.href(1)).isEqualTo("/live");
+        assertThat(LiveFilter.NONE.href(2)).isEqualTo("/live?page=2");
+        assertThat(LiveFilter.of("backend", "india", null, "C++ & Go").href(3))
+                .isEqualTo("/live?role=backend&where=india&q=C%2B%2B+%26+Go&page=3");
+    }
 }

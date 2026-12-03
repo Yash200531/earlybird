@@ -871,6 +871,9 @@ td.value { color: var(--cloud); font-weight: 600; }
 
 .feed.live .what .title { white-space: normal; }
 .feed .tag { font-size: .88rem; }
+/* /live's newer and older pages (issue #169). */
+.pager { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1.2rem; }
+.pager .page-number { color: var(--muted); font-size: .92rem; }
 .empty { padding: 1.4rem 1.6rem; }
 .build { margin-top: 1.25rem; }
 

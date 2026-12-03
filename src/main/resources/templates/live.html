@@ -3,12 +3,13 @@
 <head th:replace="~{fragments :: head('Live postings', false)}"></head>
 <body>
 <header th:replace="~{fragments :: nav('/live')}"></header>
-<main id="content" tabindex="-1" class="page wrap">
+<main id="content" tabindex="-1" class="page wrap" th:attr="data-refresh=${page.page() == 1}">
   <div class="page-head">
     <a th:replace="~{fragments :: back}"></a>
     <p class="kicker">Live feed</p>
     <h1>Latest postings</h1>
-    <p>The 50 newest open jobs from every board we check, in India and abroad. The list refreshes every minute.</p>
+    <p>The newest open jobs from every board we check, in India and abroad, 100 a page. The first page refreshes
+      every minute.</p>
   </div>
   <p class="prep-note">Found one you like? Its <strong>Practice</strong> link opens a free mock interview for that
     exact job on <a th:href="${fledglingUrl}" target="_blank" rel="noopener">Fledgling</a>, with the role, company and
@@ -44,8 +45,13 @@
   <ul class="feed panel live" th:unless="${rows.isEmpty()}">
     <th:block th:each="p : ${rows}"><li th:replace="~{fragments :: job(${p}, 'found ')}"></li></th:block>
   </ul>
+  <nav class="pager" th:if="${page.page() > 1 or page.older()}" aria-label="More jobs">
+    <a th:if="${page.page() > 1}" class="button ghost small" th:href="${filter.href(page.page() - 1)}">← Newer jobs</a>
+    <span class="page-number" th:text="|Page ${page.page()}|">Page 2</span>
+    <a th:if="${page.older()}" class="button ghost small" th:href="${filter.href(page.page() + 1)}">Older jobs →</a>
+  </nav>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
-<script src="/live.js?v=1" defer></script>
+<script src="/live.js?v=2" defer></script>
 </body>
 </html>
