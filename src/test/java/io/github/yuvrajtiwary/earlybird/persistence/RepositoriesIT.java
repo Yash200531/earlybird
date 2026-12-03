@@ -524,9 +524,7 @@ class RepositoriesIT {
     void aTickTakesAtMostOneNeverCheckedWorkdayBoard() {
         List<Long> mine = new ArrayList<>();
         for (int i = 0; i < 3; i++) {
-            String token = "acme" + i + "-" + UUID.randomUUID() + ".wd1.Careers";
-            assertThat(boards.insertIfAbsent(Source.WORKDAY, token, "Acme")).isTrue();
-            mine.add(boards.find(Source.WORKDAY, token).orElseThrow().id());
+            mine.add(newWorkdayBoard("acme" + i));
         }
         Board greenhouse = newBoard();
         mine.add(greenhouse.id());
@@ -541,6 +539,33 @@ class RepositoriesIT {
             // Other ITs run ticks against this database; these boards point nowhere.
             jdbc.sql("update boards set enabled = false where id in (:ids)").param("ids", mine).update();
         }
+    }
+
+    /**
+     * Issue #167: the tick's Workday first-check turn goes to the newest never-checked Workday board, so a company
+     * added on its own doesn't wait behind a batch added before it.
+     */
+    @Test
+    void theNewestNeverCheckedWorkdayBoardGoesFirst() {
+        long batch = newWorkdayBoard("batch");
+        long alone = newWorkdayBoard("alone");
+        List<Long> mine = List.of(batch, alone);
+        jdbc.sql("update boards set created_at = now() - interval '1 day' where id = :id").param("id", batch).update();
+        try {
+            List<Board> workday = boards.findDue(Instant.now(), 300, 300).stream()
+                    .filter(b -> b.lastSuccessAt() == null && b.source() == Source.WORKDAY).toList();
+
+            assertThat(workday).extracting(Board::id).containsExactly(alone);
+        } finally {
+            jdbc.sql("update boards set enabled = false where id in (:ids)").param("ids", mine).update();
+        }
+    }
+
+    /** A never-checked Workday board pointing nowhere, due at once. */
+    private long newWorkdayBoard(String tenant) {
+        String token = tenant + "-" + UUID.randomUUID() + ".wd1.Careers";
+        assertThat(boards.insertIfAbsent(Source.WORKDAY, token, "Acme")).isTrue();
+        return boards.find(Source.WORKDAY, token).orElseThrow().id();
     }
 
     /** Issue #18: one tick checks at most so many boards, those waiting longest first. */
