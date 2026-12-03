@@ -121,6 +121,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   same second, which had set off the next 429 straight away. A company added on its own, like agilon health, gets
   its first Workday check before the boards of a big batch added earlier
   ([#167](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/167)).
+- A tick starts its new boards' first checks before its regular checks, so a new Workday board's first check is
+  no longer always caught by a pause its tick's own checks set off
+  ([#172](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/172)).
 - Jobs whose place is written like "India_Gurgaon", as some Workday sites do, now get their city, so they reach
   users who chose that city ([#165](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/165)).
 - Workday's daily full lists no longer all come due at midnight IST, a burst that Workday, which rate-limits

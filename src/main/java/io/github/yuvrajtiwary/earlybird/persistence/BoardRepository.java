@@ -107,15 +107,13 @@ public class BoardRepository {
      * goes to the newest Workday board, and stays with it while Workday's pauses defer it (issue #167): a company added
      * on its own, because a user's applications there never reached them, gets in at Workday's first quiet moment
      * instead of behind a batch of hundreds.
+     *
+     * <p>The never-checked boards come first in the list, and a tick starts its checks in list order (issue #172):
+     * otherwise the tick's regular Workday checks drew a 429 before the Workday first check started, and that board
+     * met the pause on every turn.
      */
     public List<Board> findDue(Instant now, int limit, int firstChecks) {
         return jdbc.sql("""
-                        (select * from boards
-                         where enabled and last_success_at is not null
-                           and (next_check_at is null or next_check_at <= :soon)
-                         order by next_check_at nulls first, id
-                         limit :limit)
-                        union all
                         (select * from boards
                          where enabled and last_success_at is null
                            and (next_check_at is null or next_check_at <= :soon)
@@ -127,6 +125,12 @@ public class BoardRepository {
                                 limit :workdayFirstChecks))
                          order by next_check_at nulls first, id
                          limit :firstChecks)
+                        union all
+                        (select * from boards
+                         where enabled and last_success_at is not null
+                           and (next_check_at is null or next_check_at <= :soon)
+                         order by next_check_at nulls first, id
+                         limit :limit)
                         """)
                 .param("soon", Sql.ts(now.plusSeconds(30)))
                 .param("limit", limit)
