@@ -284,3 +284,15 @@ _ignore: [communication, communication skills, teamwork, team player, leadership
   time management, critical thinking, collaboration, adaptability, interpersonal skills, presentation skills,
   english, hindi, ms office, microsoft office, word, powerpoint, hardworking, quick learner, self motivated,
   attention to detail, analytical skills, decision making, creativity, multitasking]
+
+# ---------- Product and analysis (issue #174) ----------
+Product Management: [product roadmap, roadmapping, product requirements, prd, product strategy, product discovery]
+Business Analysis: [requirements gathering, business requirements, brd, requirements analysis]
+User Research: [ux research, customer interviews, usability testing]
+Data Visualization: [data viz, dashboarding, dashboards]
+Product Analytics: [product metrics]
+Google Analytics: [ga4, google analytics 4]
+Mixpanel: []
+Amplitude: []
+Confluence: []
+Alteryx: []
