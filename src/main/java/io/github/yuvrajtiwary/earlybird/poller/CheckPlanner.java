@@ -92,6 +92,27 @@ public class CheckPlanner {
         meters.gauge("earlybird.poller.planned.checks.per.hour", planned);
     }
 
+    /**
+     * Issue #176: how often a tick re-plans. The heat query reads every board (~1,160 rows, ~0.7 GB a month of
+     * Supabase egress when run every tick), and intervals change slowly: a board turning hot waits at most two more
+     * ticks for its shorter interval, when quiet boards wait up to {@value #MAX_INTERVAL_S} s anyway.
+     */
+    static final Duration REPLAN_EVERY = Duration.ofSeconds(3L * TICK_S);
+
+    private Instant lastPlanned;
+
+    /**
+     * A tick's planning: {@link #rebalance} if the last plan is {@link #REPLAN_EVERY} old (30 s early counts, as a
+     * tick starts a little before or after its minute), else nothing.
+     */
+    public synchronized void rebalanceIfDue(Instant now) {
+        if (lastPlanned != null && now.isBefore(lastPlanned.plus(REPLAN_EVERY).minusSeconds(30))) {
+            return;
+        }
+        rebalance(now);
+        lastPlanned = now;
+    }
+
     /** Works out every enabled board's interval and stores the ones that changed. */
     public Plan rebalance(Instant now) {
         List<Heat> heat = boards.heat(now.minus(HOT_WINDOW), now.minus(FRESHER_WINDOW), HOT_LOCATION);

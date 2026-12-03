@@ -589,6 +589,49 @@ class RepositoriesIT {
         }
     }
 
+    /**
+     * Issue #176: a check writes only the listed jobs that change: a missed one is reset, a closed one reopens, and
+     * last_seen_at is refreshed only when it's over a day old. Every other listed job is left alone.
+     */
+    @Test
+    void markSeenWritesOnlyJobsThatChange() {
+        Board board = newBoard();
+        Posting fresh = newPosting(board);
+        Posting missed = newPosting(board);
+        Posting closed = newPosting(board);
+        Posting stale = newPosting(board);
+        jdbc.sql("update postings set missing_count = 2 where id = :id").param("id", missed.id()).update();
+        jdbc.sql("update postings set missing_count = 3, closed_at = :t where id = :id")
+                .param("t", Sql.ts(NOW)).param("id", closed.id()).update();
+        jdbc.sql("update postings set last_seen_at = :t where id = :id")
+                .param("t", Sql.ts(NOW.minus(Duration.ofDays(2)))).param("id", stale.id()).update();
+        Instant later = NOW.plus(Duration.ofHours(1));
+
+        int written = postings.markSeen(board.id(), List.of(fresh.externalId(), missed.externalId(),
+                closed.externalId(), stale.externalId()), later);
+
+        assertThat(written).isEqualTo(3);
+        assertThat(postings.findById(fresh.id()).orElseThrow().lastSeenAt()).as("seen an hour ago: left alone")
+                .isEqualTo(NOW);
+        assertThat(postings.findById(missed.id()).orElseThrow().missingCount()).isZero();
+        Posting reopened = postings.findById(closed.id()).orElseThrow();
+        assertThat(reopened.closedAt()).isNull();
+        assertThat(reopened.missingCount()).isZero();
+        assertThat(postings.findById(stale.id()).orElseThrow().lastSeenAt()).isEqualTo(later);
+    }
+
+    /** Issue #176: the tick counts boards in the database instead of loading them all. */
+    @Test
+    void boardHealthCountsEnabledAndFailingBoards() {
+        Board failing = newBoard();
+        boards.recordFailure(failing.id(), NOW, "500 Internal Server Error");
+
+        List<Board> enabled = boards.findEnabled();
+        assertThat(boards.health()).isEqualTo(new BoardRepository.Health(enabled.size(),
+                (int) enabled.stream().filter(b -> b.consecutiveFailures() > 0).count()));
+        assertThat(boards.health().failing()).isPositive();
+    }
+
     /** A never-checked Workday board pointing nowhere, due at once. */
     private long newWorkdayBoard(String tenant) {
         String token = tenant + "-" + UUID.randomUUID() + ".wd1.Careers";

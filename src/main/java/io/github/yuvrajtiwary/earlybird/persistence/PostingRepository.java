@@ -2,6 +2,7 @@ package io.github.yuvrajtiwary.earlybird.persistence;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -93,8 +94,15 @@ public class PostingRepository {
     }
 
     /**
-     * Jobs still listed: refresh last_seen_at and reset the miss counter. A posting that had been closed and
-     * shows up again is reopened (boards occasionally drop a job for a few minutes); its alerts aren't resent.
+     * Issue #176: last_seen_at is refreshed at most this often. Nothing decides anything by it, and rewriting every
+     * listed job on every check was ~350,000 row updates a day.
+     */
+    static final Duration SEEN_REFRESH = Duration.ofDays(1);
+
+    /**
+     * Jobs still listed: reset the miss counter. A posting that had been closed and shows up again is reopened
+     * (boards occasionally drop a job for a few minutes); its alerts aren't resent. Only rows that change are
+     * written: a missed or closed job, or one whose last_seen_at is over {@link #SEEN_REFRESH} old.
      */
     public int markSeen(long boardId, Collection<String> externalIds, Instant now) {
         if (externalIds.isEmpty()) {
@@ -103,8 +111,10 @@ public class PostingRepository {
         return jdbc.sql("""
                         update postings set last_seen_at = :now, missing_count = 0, closed_at = null
                         where board_id = :b and external_id = any(:ids)
+                          and (missing_count <> 0 or closed_at is not null or last_seen_at < :stale)
                         """)
                 .param("now", Sql.ts(now))
+                .param("stale", Sql.ts(now.minus(SEEN_REFRESH)))
                 .param("b", boardId)
                 .param("ids", Sql.textArray(externalIds))
                 .update();
