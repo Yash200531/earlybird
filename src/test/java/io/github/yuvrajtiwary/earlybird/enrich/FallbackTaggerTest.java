@@ -43,6 +43,22 @@ class FallbackTaggerTest {
         "Application Security Engineer | SECURITY",
         "Firmware Engineer | EMBEDDED",
         "Account Executive, Enterprise | OTHER",
+        // Issue #174: managers and analysts, and the rules' order.
+        "Associate Product Manager | PRODUCT_MANAGEMENT",
+        "Product Manager, Mobile Apps | PRODUCT_MANAGEMENT",
+        "Technical Program Manager | PRODUCT_MANAGEMENT",
+        "Product Owner - Payments | PRODUCT_MANAGEMENT",
+        "Data Analyst | DATA_ANALYSIS",
+        "Business Analyst - Mobile Banking | DATA_ANALYSIS",
+        "Assistant Manager - Data Analytics | DATA_ANALYSIS",
+        "Engineering Manager, Android | ENGINEERING_MANAGEMENT",
+        "Manager, Software Engineering | ENGINEERING_MANAGEMENT",
+        "Security Analyst | SECURITY",
+        "Data Analytics Engineer | DATA_ENGINEERING",
+        "Product Marketing Manager | OTHER",
+        "Financial Analyst | OTHER",
+        "Business Development Manager | OTHER",
+        "APM Engineer | OTHER",
     })
     void roleFromTitle(String title, RoleCategory role) {
         assertThat(FallbackTagger.role(title)).isEqualTo(role);
@@ -51,6 +67,14 @@ class FallbackTaggerTest {
     @ParameterizedTest(name = "{0} -> {1}")
     @CsvSource(delimiter = '|', value = {
         "Software Engineering Intern | INTERN",
+        // Issue #174: a product, program or project manager title, or an assistant manager grade, isn't a level.
+        "Associate Product Manager | JUNIOR",
+        "Product Manager | UNKNOWN",
+        "Senior Product Manager | SENIOR",
+        "Principal Product Manager | STAFF_PLUS",
+        "Director, Product Management | STAFF_PLUS",
+        "Assistant Manager - Data Analytics | UNKNOWN",
+        "Senior Manager, Business Analysis | STAFF_PLUS",
         "Graduate Software Engineer | NEW_GRAD",
         "Junior Backend Developer | JUNIOR",
         "SDE 1 | JUNIOR",

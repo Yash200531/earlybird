@@ -31,6 +31,10 @@ class TagTriageTest {
         "GSOC Analyst                            | Chennai, India · On-site          | true",
         "Data Analyst Intern                     | Remote - APAC                     | true",
         "Senior Software Engineer Intern         | Pune                              | true",
+        // Issue #174: product, analyst and engineering-manager roles are worth a call too, if not senior.
+        "Associate Product Manager               | Bengaluru, India                  | true",
+        "Business Analyst                        | Gurugram, Haryana, India          | true",
+        "Director, Product Management            | Bengaluru, India                  | false",
         // Abroad with no remote word: no user's place fits.
         "Software Engineer, Backend              | South San Francisco, CA           | false",
         "Backend Engineer                        | Indianapolis, IN                  | false",

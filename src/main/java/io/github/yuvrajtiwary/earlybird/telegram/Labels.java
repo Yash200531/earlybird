@@ -14,7 +14,9 @@ final class Labels {
     static final List<RoleCategory> ROLES = List.of(
             RoleCategory.BACKEND, RoleCategory.FRONTEND, RoleCategory.FULLSTACK, RoleCategory.MOBILE,
             RoleCategory.DATA_ENGINEERING, RoleCategory.DATA_SCIENCE_ML, RoleCategory.DEVOPS_SRE_CLOUD,
-            RoleCategory.QA_TEST, RoleCategory.SECURITY, RoleCategory.EMBEDDED);
+            RoleCategory.QA_TEST, RoleCategory.SECURITY, RoleCategory.EMBEDDED,
+            // Issue #174: managers and analysts are among EarlyBird's main audiences too.
+            RoleCategory.PRODUCT_MANAGEMENT, RoleCategory.DATA_ANALYSIS, RoleCategory.ENGINEERING_MANAGEMENT);
 
     record Experience(String code, double years, String label) {}
 
@@ -36,6 +38,9 @@ final class Labels {
             case QA_TEST -> "QA / Test";
             case SECURITY -> "Security";
             case EMBEDDED -> "Embedded";
+            case PRODUCT_MANAGEMENT -> "Product / program";
+            case DATA_ANALYSIS -> "Data / business analyst";
+            case ENGINEERING_MANAGEMENT -> "Engineering manager";
             case OTHER -> "Other";
         };
     }

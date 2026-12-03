@@ -64,7 +64,7 @@ class KeyboardsTest {
 
     @Test
     void offersExactlyTheSpecsChoices() {
-        assertThat(buttons(Keyboards.roles(List.of()))).hasSize(10 + 1);             // 10 roles + Done
+        assertThat(buttons(Keyboards.roles(List.of()))).hasSize(13 + 1);             // 13 roles (issue #174) + Done
         assertThat(buttons(Keyboards.locations(List.of()))).hasSize(10 + 1);         // 8 cities, 2 remote + Done
         assertThat(buttons(Keyboards.experience())).extracting(InlineKeyboardButton::callbackData)
                 .containsExactly("x:0", "x:0.5", "x:1.5", "x:2.5");
