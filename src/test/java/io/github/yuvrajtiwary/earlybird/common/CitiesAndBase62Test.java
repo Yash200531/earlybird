@@ -31,6 +31,14 @@ class CitiesAndBase62Test {
         assertThat(Cities.findIn("Remote - US")).isEmpty();
     }
 
+    /** Issue #165: Workday writes places like "India_Gurgaon", and an underscore is no word boundary for \b. */
+    @Test
+    void findsCitiesJoinedByUnderscoresOrDigitsButNotInsideWords() {
+        assertThat(Cities.findIn("India_Gurgaon")).containsExactly("Gurugram");
+        assertThat(Cities.findIn("India_Bangalore / IN_Pune2")).containsExactly("Bengaluru", "Pune");
+        assertThat(Cities.findIn("Punekar Labs, Thanes Road, Kochin")).isEmpty();
+    }
+
     @Test
     void base62RoundTripsUuidsInAtMost22Characters() {
         for (int i = 0; i < 1000; i++) {

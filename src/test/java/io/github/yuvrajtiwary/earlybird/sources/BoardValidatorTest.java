@@ -48,4 +48,14 @@ class BoardValidatorTest {
         assertThat(reports.get(0).indiaOrRemoteJobs()).isEqualTo(3); // all three are in Bengaluru
         assertThat(reports).extracting(Report::validToken).containsExactly(true, true, false, false);
     }
+
+    /** Issue #165: agilon health's Workday places ("India_Gurgaon") were counted as neither India nor remote. */
+    @Test
+    void countsPlacesJoinedByUnderscores() {
+        assertThat(BoardValidator.indiaOrRemote("India_Gurgaon")).isTrue();
+        assertThat(BoardValidator.indiaOrRemote("India_Bangalore")).isTrue();
+        assertThat(BoardValidator.indiaOrRemote("Burlington - MA")).isFalse();
+        assertThat(BoardValidator.indiaOrRemote("Indianapolis")).isFalse();
+        assertThat(BoardValidator.indiaOrRemote(null)).isFalse();
+    }
 }

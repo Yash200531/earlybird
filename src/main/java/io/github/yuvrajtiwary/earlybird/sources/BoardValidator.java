@@ -32,10 +32,15 @@ public final class BoardValidator {
         }
     }
 
+    /** A place counts when no letter touches it, so Workday's "India_Gurgaon" counts too (issue #165). */
     private static final Pattern INDIA_OR_REMOTE = Pattern.compile(
-            "\\b(india|bengaluru|bangalore|hyderabad|pune|chennai|mumbai|delhi|gurgaon|gurugram|noida|kolkata"
-                    + "|ahmedabad|remote|anywhere|worldwide)\\b|\\bIN\\b",
+            "(?<![a-z])(india|bengaluru|bangalore|hyderabad|pune|chennai|mumbai|delhi|gurgaon|gurugram|noida|kolkata"
+                    + "|ahmedabad|remote|anywhere|worldwide)(?![a-z])|\\bIN\\b",
             Pattern.CASE_INSENSITIVE);
+
+    static boolean indiaOrRemote(String location) {
+        return location != null && INDIA_OR_REMOTE.matcher(location).find();
+    }
 
     private final JobSources sources;
 
@@ -57,7 +62,7 @@ public final class BoardValidator {
             long millis = (System.nanoTime() - start) / 1_000_000;
             List<SourceJob> jobs = result instanceof FetchResult.Jobs j ? j.jobs() : List.of();
             int relevant = (int) jobs.stream()
-                    .filter(j -> j.locationRaw() != null && INDIA_OR_REMOTE.matcher(j.locationRaw()).find())
+                    .filter(j -> indiaOrRemote(j.locationRaw()))
                     .count();
             return new Report(board, jobs.isEmpty() ? Status.EMPTY : Status.OK, jobs.size(), relevant, millis, "");
         } catch (SourceException e) {

@@ -34,9 +34,11 @@ public final class Cities {
             Map.entry("bhubaneswar", "Bhubaneswar"), Map.entry("nagpur", "Nagpur"), Map.entry("lucknow", "Lucknow"),
             Map.entry("vadodara", "Vadodara"), Map.entry("surat", "Surat"), Map.entry("visakhapatnam", "Visakhapatnam"));
 
-    // Longest names first, so "navi mumbai" wins over "mumbai" and "new delhi" over "delhi".
-    private static final Pattern ANY_CITY = Pattern.compile("\\b(" + String.join("|", ALIASES.keySet().stream()
-            .sorted((a, b) -> b.length() - a.length()).map(Pattern::quote).toList()) + ")\\b");
+    // Longest names first, so "navi mumbai" wins over "mumbai" and "new delhi" over "delhi". A name counts when no
+    // letter touches it, like CatchUp.INDIA_LOCATION: Workday writes places as "India_Gurgaon", and \b sees no word
+    // boundary at an underscore (issue #165).
+    private static final Pattern ANY_CITY = Pattern.compile("(?<![a-z])(" + String.join("|", ALIASES.keySet().stream()
+            .sorted((a, b) -> b.length() - a.length()).map(Pattern::quote).toList()) + ")(?![a-z])");
 
     private Cities() {}
 
