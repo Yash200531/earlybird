@@ -287,8 +287,6 @@ public class TelegramApi {
         }
     }
 
-
-
     private static void sleep(Duration duration) {
         try {
             Thread.sleep(duration);

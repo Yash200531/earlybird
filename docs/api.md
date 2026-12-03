@@ -4,6 +4,10 @@ EarlyBird exposes the same numbers and live job list as the website, as read-onl
 
 `https://earlybirdjobs.netlify.app/api/public`
 
+Netlify passes every request on to the app on Render, `https://earlybird-22ht.onrender.com/api/public`, which answers
+the same. If you call the API often, use the Render address: through Netlify, the per-address limit below sees
+Netlify's servers, so all Netlify visitors share it.
+
 Both endpoints are served by the web role (`PublicApiController`) and share the 60-second cache used by the HTML pages (`PublicData.CACHE`).
 
 ## Rate limits
@@ -15,6 +19,7 @@ From `TrafficLimits` (issue #56):
 | Per client address | Burst of **60** requests, then about **1 per second**. Over that: **429** with `Retry-After`. |
 | Whole site (pages + API together) | Shared daily budget (about 20,000 page/API views a day, with a short burst capacity). Past it: **503**. |
 | When the website DB slots are busy | Cache misses that cannot get a DB turn within 2 seconds also return **503** (`PublicData.SiteBusyException`). |
+| Website traffic for the day | Once the website has sent **40 MB** in a UTC day (`OutboundBudget`, issue #143), pages and the API answer **503** until 00:00 UTC. This keeps the service within Render's 5 GB a month. |
 
 The client address is `CF-Connecting-IP` when present, otherwise the first `X-Forwarded-For` hop.
 

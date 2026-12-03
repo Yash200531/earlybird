@@ -15,7 +15,8 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
 ## [Unreleased]
 
 ### Added
-- The Telegram `/admin` summary shows resident memory and process uptime when available (#74).
+- The Telegram `/admin` summary shows resident memory and process uptime when available
+  ([#74](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/74)).
 - 213 more MNCs and their India tech centres, from their own careers sites: UKG, Blackstone, Cloudflare, Genpact,
   UPS, GE Vernova, Hitachi, LSEG, PwC, NTT DATA, Nike, Red Hat and 201 more, about 14,890 open India jobs
   ([#149](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/149)).
@@ -170,8 +171,9 @@ for it. See [CONTRIBUTING.md](CONTRIBUTING.md#versions-and-the-changelog).
   Calcutta), now count as India everywhere else too: nightly catch-up, hot boards, board discovery, the `/live`
   India filter, Workday's India filter and the choice of which new jobs get a Gemini call. They all use one list of
   names ([#33](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/33)).
-- Telegram messages longer than 4,096 visible characters are now truncated without breaking HTML tags, entities or Unicode characters; 
-  any remaining open tags are closed in the correct order ([#84](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/84)).
+- Telegram messages longer than 4,096 visible characters are now truncated without breaking HTML tags, entities or
+  Unicode characters; any remaining open tags are closed in the correct order
+  ([#84](https://github.com/yuvrajtiwary-bitmesraece/earlybird/issues/84)).
 
 ## [1.3.0] - 2026-11-30
 
